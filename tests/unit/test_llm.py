@@ -181,7 +181,7 @@ def test_build_client_picks_provider_from_config() -> None:
     assert fake.provider.name == "fake"
     with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
         build_llm_client(Settings(llm_provider="groq"))
-    groq = build_llm_client(Settings(llm_provider="groq", groq_api_key="k"))  # type: ignore[arg-type]
+    groq = build_llm_client(Settings(llm_provider="groq", groq_api_key="k"))
     assert groq.provider.name == "groq"
 
 
