@@ -15,6 +15,8 @@ from docx import Document
 
 MAX_PDF_PAGES = 30
 MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_DOCX_ENTRIES = 1000
+MAX_CONTENT_TYPES_BYTES = 256 * 1024
 MIN_TEXT_CHARS = 100
 MAX_TEXT_CHARS = 30_000
 
@@ -31,6 +33,7 @@ class ResumeErrorCode(StrEnum):
     UNSUPPORTED = "unsupported"
     BROKEN = "broken"
     TOO_SHORT = "too_short"
+    TOO_COMPLEX = "too_complex"
 
 
 class ResumeError(Exception):
@@ -48,16 +51,27 @@ def detect_kind(data: bytes) -> ResumeKind:
     if data.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                # Check declared sizes before decompressing anything (zip bombs).
+                _check_zip_limits(archive)
                 names = set(archive.namelist())
-                content_types = (
-                    archive.read("[Content_Types].xml") if "[Content_Types].xml" in names else b""
-                )
+                content_types = b""
+                if "[Content_Types].xml" in names:
+                    # Declared sizes can lie: never read more than a small prefix.
+                    with archive.open("[Content_Types].xml") as stream:
+                        content_types = stream.read(MAX_CONTENT_TYPES_BYTES)
         except zipfile.BadZipFile as exc:
             raise ResumeError(ResumeErrorCode.BROKEN) from exc
         macro = "word/vbaProject.bin" in names or b"macroEnabled" in content_types
         if "word/document.xml" in names and not macro:
             return ResumeKind.DOCX
     raise ResumeError(ResumeErrorCode.UNSUPPORTED)
+
+
+def _check_zip_limits(archive: zipfile.ZipFile) -> None:
+    infos = archive.infolist()
+    total = sum(info.file_size for info in infos)
+    if len(infos) > MAX_DOCX_ENTRIES or total > MAX_DOCX_UNCOMPRESSED_BYTES:
+        raise ResumeError(ResumeErrorCode.TOO_LARGE)
 
 
 def normalize_text(text: str) -> str:
@@ -81,8 +95,7 @@ def _extract_pdf(data: bytes) -> str:
 
 def _extract_docx(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        if sum(info.file_size for info in archive.infolist()) > MAX_DOCX_UNCOMPRESSED_BYTES:
-            raise ResumeError(ResumeErrorCode.TOO_LARGE)
+        _check_zip_limits(archive)
     document = Document(io.BytesIO(data))
     parts = [paragraph.text for paragraph in document.paragraphs]
     for table in document.tables:

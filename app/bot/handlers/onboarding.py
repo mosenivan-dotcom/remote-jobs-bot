@@ -15,7 +15,7 @@ from app.bot.keyboards import ConsentCb, FormCb, ProfileCb, ResumeCb
 from app.bot.states import DATA_FORM, Onboarding
 from app.core.clarify import ANY, QUESTIONS, QuestionKey
 from app.core.profile_edit import split_list
-from app.core.service import ConsentRequiredError, ProfileService
+from app.core.service import ConsentRequiredError, ParseLimitError, ProfileService
 from app.llm.client import LLMError
 from app.llm.schemas import Profile
 from app.resume.extract import ResumeError, ResumeErrorCode
@@ -79,6 +79,8 @@ async def _parse(
     text: str | None,
 ) -> None:
     user_id = message.from_user.id  # type: ignore[union-attr]
+    # One parse at a time: further texts or files wait until this one ends.
+    await state.set_state(Onboarding.parsing)
     status = await message.answer(texts.PARSING)
     await bot.send_chat_action(message.chat.id, ChatAction.TYPING)
     try:
@@ -87,14 +89,24 @@ async def _parse(
         else:
             profile = await service.resume_from_text(user_id, text or "")
     except ConsentRequiredError:
+        await state.clear()
         await status.edit_text(texts.CONSENT_REQUIRED)
         return
+    except ParseLimitError:
+        await state.clear()
+        await status.edit_text(texts.PARSE_LIMIT)
+        return
     except ResumeError as exc:
+        await state.set_state(Onboarding.waiting_resume)
         await status.edit_text(texts.RESUME_ERRORS[exc.code], reply_markup=keyboards.no_resume())
         return
     except LLMError:
+        await state.set_state(Onboarding.waiting_resume)
         await status.edit_text(texts.LLM_FAILED, reply_markup=keyboards.no_resume())
         return
+    except BaseException:
+        await state.set_state(Onboarding.waiting_resume)
+        raise
     await status.delete()
     await show_confirmation(message, state, profile)
 
@@ -109,6 +121,9 @@ async def on_document(
     if not await service.has_consent(message.from_user.id):  # type: ignore[union-attr]
         await message.answer(texts.CONSENT_REQUIRED)
         return
+    if await state.get_state() == Onboarding.parsing.state:
+        await message.answer(texts.ALREADY_PARSING)
+        return
     if document.file_size is not None and document.file_size > resume_max_bytes:
         await message.answer(texts.RESUME_ERRORS[ResumeErrorCode.TOO_LARGE])
         return
@@ -121,6 +136,10 @@ async def on_resume_text(
     message: Message, state: FSMContext, service: ProfileService, bot: Bot
 ) -> None:
     await _parse(message, state, service, bot, data=None, text=message.text)
+
+
+async def on_text_while_parsing(message: Message) -> None:
+    await message.answer(texts.ALREADY_PARSING)
 
 
 # --- "no resume" form -----------------------------------------------------------
@@ -196,6 +215,9 @@ def create_router() -> Router:
     router.message.register(cmd_resume, Command("resume"))
     router.callback_query.register(on_new_resume, ProfileCb.filter(F.action == "new_resume"))
     router.message.register(on_document, F.document)
+    router.message.register(
+        on_text_while_parsing, StateFilter(Onboarding.parsing), F.text, ~F.text.startswith("/")
+    )
     router.message.register(
         on_resume_text, StateFilter(Onboarding.waiting_resume), F.text, ~F.text.startswith("/")
     )

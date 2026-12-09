@@ -205,6 +205,8 @@ async def on_edit(callback: CallbackQuery, state: FSMContext, service: ProfileSe
     if stored is None:
         await send(callback, texts.NO_PROFILE)
         return
+    # A stale "Изменить" button must not mix the saved profile into another scenario.
+    await state.clear()
     await state.update_data({DATA_AFTER_EDIT: AFTER_PROFILE})
     await show_edit_menu(callback, state, stored.profile)
 

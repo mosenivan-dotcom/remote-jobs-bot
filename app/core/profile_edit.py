@@ -6,6 +6,7 @@ from enum import StrEnum
 from pydantic import ValidationError
 
 from app.llm.schemas import Profile
+from app.resume.contacts import PLACEHOLDER, strip_contacts
 
 
 class EditableField(StrEnum):
@@ -42,8 +43,12 @@ class EditError(ValueError):
 
 
 def split_list(text: str) -> list[str]:
-    """Split user input by commas, semicolons or new lines."""
-    return [part.strip() for part in re.split(r"[,;\n]", text) if part.strip()]
+    """Split user input by commas, semicolons or new lines; contacts are removed."""
+    parts = (
+        strip_contacts(part, strip_names=False).replace(PLACEHOLDER, " ")
+        for part in re.split(r"[,;\n]", text)
+    )
+    return [cleaned for part in parts if (cleaned := " ".join(part.split()))]
 
 
 def parse_number(text: str) -> float:

@@ -190,3 +190,51 @@ def test_header_name_is_removed(name: str) -> None:
 )
 def test_useful_text_is_kept(text: str) -> None:
     assert strip_contacts(text) == text
+
+
+@pytest.mark.parametrize(
+    ("line", "name"),
+    [
+        ("Иванов Иван Иванович, 35 лет", "Иванов"),
+        ("Python Developer — Ivan Petrov", "Ivan Petrov"),
+        ("Ivan Petrov | Data Analyst", "Ivan Petrov"),
+    ],
+)
+def test_name_inside_header_line_is_removed(line: str, name: str) -> None:
+    cleaned = strip_contacts(f"{line}\nОпыт 5 лет")
+    assert name not in cleaned
+    assert "Опыт 5 лет" in cleaned
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["Senior Python Developer", "JUNIOR DATA ANALYST", "Product Designer", "Главный Бухгалтер"],
+)
+def test_job_titles_in_header_are_kept(header: str) -> None:
+    assert header in strip_contacts(f"{header}\nОпыт 5 лет")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Москва, ул. Ленина 5, кв 3",
+        "пр-т Мира, 12",
+        "Казань, мкр Азино 7",
+        "ivan(at)mail.ru",
+        "ivan [собака] yandex [точка] ru",
+    ],
+)
+def test_more_contact_forms_are_removed(text: str) -> None:
+    cleaned = strip_contacts(f"Связь: {text}")
+    for token in ("Ленина", "Мира", "Азино", "ivan"):
+        assert token not in cleaned
+
+
+def test_zip_bomb_is_rejected_before_decompression() -> None:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", "<w/>")
+        archive.writestr("[Content_Types].xml", b"0" * (60 * 1024 * 1024))
+    with pytest.raises(ResumeError) as error:
+        detect_kind(out.getvalue())
+    assert error.value.code is ResumeErrorCode.TOO_LARGE

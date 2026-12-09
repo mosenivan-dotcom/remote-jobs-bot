@@ -6,7 +6,13 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.service import ConsentRequiredError, ProfileService, make_metrics_sink
+from app.core.limits import RateLimiter
+from app.core.service import (
+    ConsentRequiredError,
+    ParseLimitError,
+    ProfileService,
+    make_metrics_sink,
+)
 from app.db.models import Base, Event, LLMCall, Profile, Resume, User
 from app.llm.client import LLMClient
 from app.llm.providers.fake import FakeProvider
@@ -97,6 +103,45 @@ async def test_new_policy_version_requires_new_consent(
     newer = ProfileService(session_factory, LLMClient(FakeProvider(), "m"), "v2", 10_000)
     assert not (await newer.start(TG_ID)).has_consent
     assert not await newer.has_consent(TG_ID)
+    with pytest.raises(ConsentRequiredError):
+        await newer.confirm(TG_ID, ProfileSchema(roles=["x"]))
+
+
+async def test_unconfirmed_draft_is_not_a_profile(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    service, _ = make_service(session_factory)
+    await service.give_consent(TG_ID)
+    await service.resume_from_text(TG_ID, RESUME)
+    assert not (await service.start(TG_ID)).has_profile
+
+
+class Counters:
+    def __init__(self) -> None:
+        self.values: dict[str, int] = {}
+
+    async def incr(self, name: str) -> int:
+        self.values[name] = self.values.get(name, 0) + 1
+        return self.values[name]
+
+    async def expire(self, name: str, time: int) -> bool:
+        return True
+
+
+async def test_parse_limit(session_factory: async_sessionmaker[AsyncSession]) -> None:
+    provider = FakeProvider([PARSED, PARSED])
+    service = ProfileService(
+        session_factory,
+        LLMClient(provider, "m"),
+        "v1",
+        10_000,
+        parse_limiter=RateLimiter(Counters(), limit=1, window_seconds=3600),
+    )
+    await service.give_consent(TG_ID)
+    await service.resume_from_text(TG_ID, RESUME)
+    with pytest.raises(ParseLimitError):
+        await service.resume_from_text(TG_ID, RESUME)
+    assert len(provider.calls) == 1
 
 
 async def test_form_profile(session_factory: async_sessionmaker[AsyncSession]) -> None:

@@ -296,3 +296,56 @@ async def test_unknown_message(
     harness, _ = make_harness(session_factory)
     await harness.send_text(text)
     assert harness.replies() == [texts.UNKNOWN]
+
+
+async def test_second_resume_while_parsing_is_refused(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, provider = make_harness(session_factory)
+    await onboard(harness)
+    key = StorageKey(bot_id=42, chat_id=USER_ID, user_id=USER_ID)
+    await harness.storage.set_state(key, Onboarding.parsing)
+    await harness.send_text(RESUME)
+    assert harness.replies() == [texts.ALREADY_PARSING]
+    await harness.send_document(make_pdf("Accountant with 8 years of experience. " * 5))
+    assert harness.replies() == [texts.ALREADY_PARSING]
+    assert provider.calls == []
+
+
+async def test_failed_parse_returns_to_waiting(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, _ = make_harness(session_factory, ["broken", "broken", PARSED])
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    assert harness.replies()[-1] == texts.LLM_FAILED
+    assert await fsm_state(harness) == Onboarding.waiting_resume.state
+    await harness.send_text(RESUME)
+    assert harness.replies()[-1].startswith(texts.UNDERSTOOD)
+
+
+async def test_stale_edit_button_resets_scenario(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, _ = make_harness(session_factory)
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    await harness.press(harness.buttons()[texts.BTN_RIGHT])
+    for label in ("Не важно", texts.CHOICE_LABELS["any"], texts.TIMEZONE_LABELS["any"]):
+        await harness.press(harness.buttons()[label])
+    await harness.send_text("/resume")
+    await harness.send_text(RESUME)  # a new draft is waiting for confirmation
+    await harness.press("profile:edit")  # old button from /profile
+    await harness.press(harness.buttons()[texts.BTN_DONE])
+    assert harness.replies()[-1] == texts.PROFILE_SAVED
+    assert await fsm_state(harness) is None
+
+
+async def test_group_callbacks_are_not_counted(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, _ = make_harness(session_factory, rate_limit=1)
+    await harness.send_text("/help", chat_type="group")
+    await harness.send_text("/help", chat_type="group")
+    await harness.send_text("/help")
+    assert harness.replies() == [texts.HELP]

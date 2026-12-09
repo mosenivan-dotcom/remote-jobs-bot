@@ -5,6 +5,7 @@ from aiogram.fsm.state import State, StatesGroup
 
 class Onboarding(StatesGroup):
     waiting_resume = State()
+    parsing = State()
     form_role = State()
     form_experience = State()
     form_skills = State()

@@ -32,16 +32,23 @@ async def main() -> None:
     engine = create_engine(settings)
     sessions = create_session_factory(engine)
     llm = build_llm_client(settings, metrics=make_metrics_sink(sessions))
+    redis = Redis.from_url(str(settings.redis_url))
     service = ProfileService(
         sessions,
         llm,
         policy_version=settings.policy_version,
         resume_max_bytes=settings.resume_max_bytes,
+        parse_limiter=RateLimiter(
+            redis, settings.resume_parse_limit, settings.resume_parse_window_seconds
+        ),
     )
-    redis = Redis.from_url(str(settings.redis_url))
     limiter = RateLimiter(redis, settings.user_rate_limit, settings.user_rate_window_seconds)
+    # Drafts of unfinished scenarios expire instead of living in Redis forever.
+    storage = RedisStorage(
+        redis, state_ttl=settings.fsm_ttl_seconds, data_ttl=settings.fsm_ttl_seconds
+    )
     dp = create_dispatcher(
-        RedisStorage(redis),
+        storage,
         service,
         limiter,
         policy_url=settings.policy_url or None,

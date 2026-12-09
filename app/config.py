@@ -46,6 +46,13 @@ class Settings(BaseSettings):
     user_rate_limit: int = Field(default=30, gt=0)
     user_rate_window_seconds: int = Field(default=60, gt=0)
 
+    # Resume parses (LLM calls) per user per window.
+    resume_parse_limit: int = Field(default=10, gt=0)
+    resume_parse_window_seconds: int = Field(default=3600, gt=0)
+
+    # Lifetime of unfinished bot scenarios (FSM state and drafts) in Redis.
+    fsm_ttl_seconds: int = Field(default=86400, gt=0)
+
     # Only vacancies classified as remote with at least this confidence are shown.
     remote_confidence_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
 

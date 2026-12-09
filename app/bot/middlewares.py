@@ -22,6 +22,10 @@ class RateLimitMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        message = event.message if isinstance(event, CallbackQuery) else event
+        chat = getattr(message, "chat", None)
+        if chat is not None and chat.type != "private":
+            return None  # the bot works in private chats only; do not count these
         user = getattr(event, "from_user", None)
         if user is None or await self._limiter.allow(str(user.id)):
             return await handler(event, data)

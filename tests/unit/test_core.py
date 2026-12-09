@@ -11,7 +11,7 @@ from app.core.profile_edit import (
     apply_text,
     parse_timezone,
 )
-from app.core.service import level_for_years
+from app.core.service import clean_user_input, level_for_years
 from app.llm.schemas import Profile
 
 
@@ -136,3 +136,16 @@ async def test_rate_limiter() -> None:
     assert not await limiter.allow("1")
     assert await limiter.allow("2")
     assert store.ttl == {"rate:1": 60, "rate:2": 60}
+
+
+def test_contacts_are_removed_from_typed_lists() -> None:
+    profile = apply_text(
+        Profile(roles=["x"]),
+        EditableField.SKILLS,
+        "Adobe Photoshop, ivan@mail.ru, +7 999 123 45 67",
+    )
+    assert profile.skills == ["Adobe Photoshop"]
+
+
+def test_clean_user_input() -> None:
+    assert clean_user_input("Дизайнер, пишите @ivan_design") == "Дизайнер, пишите"

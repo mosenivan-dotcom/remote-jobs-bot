@@ -1,5 +1,6 @@
 """LLM tasks of the product, each bound to a prompt version and an output schema."""
 
+import re
 from datetime import date
 
 from app.llm.client import LLMClient
@@ -10,8 +11,8 @@ PARSE_RESUME_VERSION = "v2"
 
 
 def _fence(text: str, tag: str) -> str:
-    """Keep untrusted text from closing its own data block."""
-    return text.replace(f"</{tag}>", f"</ {tag}>")
+    """Keep untrusted text from opening or closing its own data block (any case/spacing)."""
+    return re.sub(rf"<\s*/?\s*{tag}\s*>", "[tag removed]", text, flags=re.IGNORECASE)
 
 
 async def parse_resume(
