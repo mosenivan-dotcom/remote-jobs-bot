@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["groq", "fake"] = "groq"
     llm_model: str = "openai/gpt-oss-120b"
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Sent to reasoning models (gpt-oss, qwen); leave empty for models without it.
+    llm_reasoning_effort: str | None = "low"
     # Price per 1M tokens, USD; used only for cost metrics (0 on the free tier).
     llm_price_input_per_m: float = Field(default=0.0, ge=0)
     llm_price_output_per_m: float = Field(default=0.0, ge=0)
