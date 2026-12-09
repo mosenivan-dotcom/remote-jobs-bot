@@ -50,10 +50,10 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Cyrillic text in strings/comments is 
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-packages = ["app", "tests"]
+packages = ["app", "tests", "evals"]
 
 [[tool.mypy.overrides]]
-module = ["arq.*", "pdfplumber.*", "docx.*"]
+module = ["arq.*", "pdfplumber.*", "docx.*", "asyncpg.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

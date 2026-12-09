@@ -1,0 +1,70 @@
+{
+  "task": "parse_resume",
+  "prompt_version": "v2",
+  "model": "openai/gpt-oss-120b",
+  "date": "2026-12-09",
+  "passed": 10,
+  "total": 10,
+  "cases": [
+    {
+      "case": "01_accountant",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "02_python_senior",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "03_sales_manager",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "04_english_teacher",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "05_support_junior",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "06_ux_designer",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "07_recruiter",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "08_copywriter",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "09_project_manager",
+      "passed": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "10_data_analyst_en",
+      "passed": true,
+      "failures": [],
+      "error": null
+    }
+  ]
+}

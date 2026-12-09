@@ -11,8 +11,11 @@ Telegram-бот, который подбирает **только полност
 copy .env.example .env      # Windows (Linux: cp .env.example .env)
 make install                # зависимости
 make up                     # PostgreSQL 16 + Redis 7
+make migrate                # схема БД
 make lint
-make test
+make test                   # интеграционные тесты требуют make up
+make run-bot                # бот (нужен BOT_TOKEN в .env)
+make evals                  # evals LLM (нужен GROQ_API_KEY в .env)
 ```
 
 ## Документы

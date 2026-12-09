@@ -1,0 +1,95 @@
+{
+  "_format": "Checks per case. Text values are case-insensitive substrings; 'a|b' means a or b. roles: at least one role matches one alternative. skills/languages: share of items found among profile values (skills need >= 0.75, languages all). experience: [min, max] years. level: allowed values. Other keys: exact value, null means the resume does not state it and the model must not invent it.",
+  "01_accountant": {
+    "roles": "бухгалтер",
+    "level": ["senior", "lead"],
+    "experience": [10, 12],
+    "skills": ["1с", "ндс", "зуп", "excel"],
+    "languages": [],
+    "salary_min": 120000,
+    "salary_currency": "RUB",
+    "employment_form": "labor_contract",
+    "employment_type": "full"
+  },
+  "02_python_senior": {
+    "roles": "python|backend|бэкенд",
+    "level": ["senior"],
+    "experience": [7.5, 9],
+    "skills": ["python", "fastapi", "django", "postgres", "kafka", "docker"],
+    "languages": ["англ|english"],
+    "salary_min": 350000,
+    "salary_currency": "RUB",
+    "timezone": "UTC+3"
+  },
+  "03_sales_manager": {
+    "roles": "продаж|sales",
+    "level": ["middle", "senior"],
+    "experience": [7, 8.5],
+    "skills": ["холодн", "amocrm", "переговор", "b2b"],
+    "salary_min": 90000,
+    "salary_currency": "RUB"
+  },
+  "04_english_teacher": {
+    "roles": "английск|преподават|репетитор|teacher",
+    "level": ["middle", "senior"],
+    "experience": [5.5, 7.5],
+    "skills": ["егэ", "ielts"],
+    "languages": ["англ|english", "немец|german"],
+    "salary_min": 60000,
+    "salary_currency": "RUB",
+    "employment_type": "part"
+  },
+  "05_support_junior": {
+    "roles": "поддерж|чат|оператор|support",
+    "level": ["intern", "junior"],
+    "experience": [1, 2.5],
+    "skills": ["usedesk", "jivo"],
+    "salary_min": 45000
+  },
+  "06_ux_designer": {
+    "roles": "дизайн|design",
+    "level": ["middle"],
+    "experience": [3.5, 6],
+    "skills": ["figma", "прототип|prototyp", "cjm|customer journey"],
+    "languages": ["англ|english"],
+    "salary_min": null,
+    "employment_form": "contractor",
+    "timezone": "UTC+7"
+  },
+  "07_recruiter": {
+    "roles": "рекрут|recruit|hr",
+    "level": ["middle", "senior"],
+    "experience": [5.5, 7],
+    "skills": ["huntflow", "boolean", "скрининг|screening"],
+    "languages": ["англ|english"],
+    "salary_min": 110000,
+    "salary_currency": "RUB"
+  },
+  "08_copywriter": {
+    "roles": "копирайт|редактор|copywrit",
+    "level": ["junior", "middle"],
+    "experience": [2.5, 4],
+    "skills": ["seo", "редактур|корректур"],
+    "salary_min": null
+  },
+  "09_project_manager": {
+    "roles": "проект|project|delivery",
+    "level": ["lead"],
+    "experience": [11, 14],
+    "skills": ["scrum", "jira", "kanban"],
+    "languages": ["англ|english"],
+    "salary_min": 400000,
+    "salary_currency": "RUB",
+    "employment_type": "full"
+  },
+  "10_data_analyst_en": {
+    "roles": "analyst|аналитик",
+    "level": ["junior"],
+    "experience": [1, 2.5],
+    "skills": ["sql", "python", "power bi", "pandas"],
+    "languages": ["english|англ"],
+    "salary_min": 1500,
+    "salary_currency": "USD",
+    "employment_form": "contractor"
+  }
+}

@@ -32,10 +32,10 @@ migrate:
 	uv run alembic upgrade head
 
 run-bot:
-	@echo run-bot: available from stage 1
+	uv run python -m app.bot
 
 run-workers:
 	@echo run-workers: available from stage 2
 
 evals:
-	@echo evals: available from stage 1
+	uv run python -m evals.run
