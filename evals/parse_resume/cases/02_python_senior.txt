@@ -1,0 +1,21 @@
+Alexey K.
+Senior Python Developer
+Telegram: @alexey_backend · github.com/alexeyk-dev
+
+Ищу полностью удалённую работу, часовой пояс UTC+3, ожидания от 350 000 ₽.
+
+Опыт: 8 лет коммерческой разработки.
+
+2022 — н.в. — Fintech-компания «ПэйФлоу», Senior Backend Developer
+- Проектировал микросервисы платёжного шлюза на Python 3.11, FastAPI, PostgreSQL, Kafka.
+- Довёл p99 латентность API со 800 до 120 мс, внедрил кэширование на Redis.
+- Менторил 3 middle-разработчиков, проводил code review.
+
+2019 — 2022 — Маркетплейс «Корзинка», Python Developer
+- Django, Celery, RabbitMQ, Elasticsearch; интеграции с 1С и службами доставки.
+- Покрытие тестами pytest выросло с 40% до 85%.
+
+2018 — 2019 — Веб-студия, Junior Python Developer — Django, Flask, сайты под ключ.
+
+Стек: Python, FastAPI, Django, asyncio, PostgreSQL, Redis, Kafka, Docker, Kubernetes, CI/CD (GitLab), AWS.
+Английский — B2 (созвоны с командой, документация).

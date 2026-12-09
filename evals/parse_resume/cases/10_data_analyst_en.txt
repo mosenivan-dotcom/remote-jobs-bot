@@ -1,0 +1,17 @@
+JUNIOR DATA ANALYST
+
+Summary
+Data analyst with about 1.5 years of hands-on experience in e-commerce analytics. Looking for a fully remote junior/middle role. Contractor (self-employed) is fine. Expected salary: from 1,500 USD per month.
+
+Experience
+Data Analyst — online marketplace "ShopNow", July 2025 — present
+- Built Power BI dashboards for sales and marketing teams (15+ reports).
+- Wrote SQL queries (PostgreSQL, ClickHouse) to analyse funnels and cohorts; A/B test analysis in Python (pandas, scipy).
+
+Analytics intern — retail chain "FreshMart", January 2025 — June 2025
+- Cleaned data in Excel and Python, automated weekly reports.
+
+Education: Higher School of Economics, BSc Applied Mathematics, 2025.
+
+Skills: SQL, Python, pandas, Power BI, Excel, A/B testing, statistics, ClickHouse, Google Analytics.
+Languages: Russian (native), English (C1).

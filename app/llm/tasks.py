@@ -6,7 +6,7 @@ from app.llm.client import LLMClient
 from app.llm.prompts import load_prompt
 from app.llm.schemas import Profile
 
-PARSE_RESUME_VERSION = "v1"
+PARSE_RESUME_VERSION = "v2"
 
 
 def _fence(text: str, tag: str) -> str:
