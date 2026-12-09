@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     env: Literal["dev", "test", "prod"] = "dev"
     log_level: str = "INFO"
 
-    # Telegram bot token from @BotFather (required from stage 1).
+    # Telegram bot token from @BotFather.
     bot_token: SecretStr | None = None
 
     database_url: PostgresDsn = PostgresDsn(
@@ -23,8 +23,26 @@ class Settings(BaseSettings):
     )
     redis_url: RedisDsn = RedisDsn("redis://localhost:6379/0")
 
-    # LLM provider name; chosen by the owner before stage 1 (see docs/decisions.md).
-    llm_provider: str | None = None
+    # LLM provider: "groq" for real calls, "fake" for tests and offline development.
+    llm_provider: Literal["groq", "fake"] = "groq"
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Price per 1M tokens, USD; used only for cost metrics (0 on the free tier).
+    llm_price_input_per_m: float = Field(default=0.0, ge=0)
+    llm_price_output_per_m: float = Field(default=0.0, ge=0)
+    groq_api_key: SecretStr | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+
+    # Privacy policy version stored with each consent; URL is optional until a domain exists.
+    policy_version: str = "draft-0"
+    policy_url: str | None = None
+
+    # Max resume file size in bytes (10 MB by the spec).
+    resume_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+
+    # Per-user rate limit: at most N updates per window.
+    user_rate_limit: int = Field(default=30, gt=0)
+    user_rate_window_seconds: int = Field(default=60, gt=0)
 
     # Only vacancies classified as remote with at least this confidence are shown.
     remote_confidence_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
