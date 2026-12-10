@@ -1,5 +1,7 @@
 """Inline keyboards and their callback data."""
 
+import uuid
+
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -42,6 +44,15 @@ class ChoiceCb(CallbackData, prefix="choice"):
 
 class DeleteCb(CallbackData, prefix="delete"):
     action: str  # yes | no
+
+
+class VacancyCb(CallbackData, prefix="vac"):
+    action: str  # like | dislike
+    vid: str  # vacancy uuid, hex without dashes (fits the 64-byte callback limit)
+
+
+class DigestCb(CallbackData, prefix="digest"):
+    action: str  # more | subscribe
 
 
 def consent(policy_url: str | None) -> InlineKeyboardMarkup:
@@ -131,4 +142,34 @@ def delete_confirm() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text=texts.BTN_DELETE_YES, callback_data=DeleteCb(action="yes"))
     builder.button(text=texts.BTN_DELETE_NO, callback_data=DeleteCb(action="no"))
+    return builder.as_markup()
+
+
+def vacancy(url: str, vacancy_id: uuid.UUID, chosen: str | None = None) -> InlineKeyboardMarkup:
+    """Link to the original and 👍 / 👎; the chosen mark gets a check."""
+    like = f"✅ {texts.BTN_LIKE}" if chosen == "like" else texts.BTN_LIKE
+    dislike = f"✅ {texts.BTN_DISLIKE}" if chosen == "dislike" else texts.BTN_DISLIKE
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=texts.BTN_OPEN, url=url)],
+            [
+                InlineKeyboardButton(
+                    text=like, callback_data=VacancyCb(action="like", vid=vacancy_id.hex).pack()
+                ),
+                InlineKeyboardButton(
+                    text=dislike,
+                    callback_data=VacancyCb(action="dislike", vid=vacancy_id.hex).pack(),
+                ),
+            ],
+        ]
+    )
+
+
+def digest_actions(has_more: bool) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    if has_more:
+        builder.button(text=texts.BTN_MORE, callback_data=DigestCb(action="more"))
+    builder.button(text=texts.BTN_SUBSCRIBE, callback_data=DigestCb(action="subscribe"))
+    builder.button(text=texts.BTN_EDIT_PROFILE, callback_data=ProfileCb(action="edit"))
+    builder.adjust(1)
     return builder.as_markup()

@@ -9,6 +9,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from app.bot import keyboards, texts
+from app.bot.handlers.search import run_search
 from app.bot.keyboards import AnswerCb, ChoiceCb, FieldCb, ProfileCb
 from app.bot.states import (
     DATA_AFTER_EDIT,
@@ -21,6 +22,7 @@ from app.core.clarify import QUESTIONS, QuestionKey, apply_answer, pending_quest
 from app.core.profile_edit import CHOICE_FIELDS, LIST_FIELDS, EditableField, EditError
 from app.core.profile_edit import apply_choice as edit_choice
 from app.core.profile_edit import apply_text as edit_text
+from app.core.search import SearchService
 from app.core.service import ProfileService, looks_like_resume
 from app.llm.schemas import Profile
 
@@ -59,7 +61,11 @@ async def show_confirmation(
 
 
 async def ask_next_question_or_finish(
-    event: Message | CallbackQuery, state: FSMContext, service: ProfileService, profile: Profile
+    event: Message | CallbackQuery,
+    state: FSMContext,
+    service: ProfileService,
+    search: SearchService,
+    profile: Profile,
 ) -> None:
     data = await state.get_data()
     questions: list[str] = data.get(DATA_QUESTIONS, [])
@@ -71,10 +77,17 @@ async def ask_next_question_or_finish(
     await service.confirm(event.from_user.id, profile)  # type: ignore[union-attr]
     await state.clear()
     await send(event, texts.PROFILE_READY)
+    if event.bot is not None:  # pragma: no branch - always set by the dispatcher
+        # The first digest comes right away: the spec allows 5 actions from /start to it.
+        await run_search(event.from_user.id, search, event.bot, first=True)  # type: ignore[union-attr]
 
 
 async def start_clarify(
-    event: Message | CallbackQuery, state: FSMContext, service: ProfileService, profile: Profile
+    event: Message | CallbackQuery,
+    state: FSMContext,
+    service: ProfileService,
+    search: SearchService,
+    profile: Profile,
 ) -> None:
     await state.update_data(
         {
@@ -82,7 +95,7 @@ async def start_clarify(
             DATA_QUESTIONS: [key.value for key in pending_questions(profile)],
         }
     )
-    await ask_next_question_or_finish(event, state, service, profile)
+    await ask_next_question_or_finish(event, state, service, search, profile)
 
 
 # Clarifying questions that can also be answered by typing a value.
@@ -128,7 +141,9 @@ async def keyboard_for_state(state: FSMContext) -> InlineKeyboardMarkup | None:
     return None
 
 
-async def on_clarify_text(message: Message, state: FSMContext, service: ProfileService) -> None:
+async def on_clarify_text(
+    message: Message, state: FSMContext, service: ProfileService, search: SearchService
+) -> None:
     """A typed answer to a clarifying question; a whole resume goes to the fallback."""
     text = message.text or ""
     profile = await draft(state)
@@ -152,7 +167,7 @@ async def on_clarify_text(message: Message, state: FSMContext, service: ProfileS
     await state.update_data(
         {DATA_PROFILE: profile.model_dump(mode="json"), DATA_QUESTIONS: questions[1:]}
     )
-    await ask_next_question_or_finish(message, state, service, profile)
+    await ask_next_question_or_finish(message, state, service, search, profile)
 
 
 async def show_edit_menu(
@@ -165,12 +180,14 @@ async def show_edit_menu(
     )
 
 
-async def on_right(callback: CallbackQuery, state: FSMContext, service: ProfileService) -> None:
+async def on_right(
+    callback: CallbackQuery, state: FSMContext, service: ProfileService, search: SearchService
+) -> None:
     profile = await draft(state)
     if profile is None:
         await send(callback, texts.SESSION_EXPIRED)
         return
-    await start_clarify(callback, state, service, profile)
+    await start_clarify(callback, state, service, search, profile)
 
 
 async def on_fix(callback: CallbackQuery, state: FSMContext) -> None:
@@ -183,7 +200,11 @@ async def on_fix(callback: CallbackQuery, state: FSMContext) -> None:
 
 
 async def on_answer(
-    callback: CallbackQuery, callback_data: AnswerCb, state: FSMContext, service: ProfileService
+    callback: CallbackQuery,
+    callback_data: AnswerCb,
+    state: FSMContext,
+    service: ProfileService,
+    search: SearchService,
 ) -> None:
     profile = await draft(state)
     data = await state.get_data()
@@ -199,7 +220,7 @@ async def on_answer(
     await state.update_data(
         {DATA_PROFILE: profile.model_dump(mode="json"), DATA_QUESTIONS: questions[1:]}
     )
-    await ask_next_question_or_finish(callback, state, service, profile)
+    await ask_next_question_or_finish(callback, state, service, search, profile)
 
 
 async def on_field(callback: CallbackQuery, callback_data: FieldCb, state: FSMContext) -> None:
@@ -248,7 +269,9 @@ async def on_edit_choice(
     await _apply_edit(callback, state, callback_data.value, choice=True)
 
 
-async def on_done(callback: CallbackQuery, state: FSMContext, service: ProfileService) -> None:
+async def on_done(
+    callback: CallbackQuery, state: FSMContext, service: ProfileService, search: SearchService
+) -> None:
     profile = await draft(state)
     data = await state.get_data()
     if profile is None:
@@ -259,7 +282,7 @@ async def on_done(callback: CallbackQuery, state: FSMContext, service: ProfileSe
         await state.clear()
         await send(callback, texts.PROFILE_SAVED)
         return
-    await start_clarify(callback, state, service, profile)
+    await start_clarify(callback, state, service, search, profile)
 
 
 async def cmd_profile(message: Message, state: FSMContext, service: ProfileService) -> None:

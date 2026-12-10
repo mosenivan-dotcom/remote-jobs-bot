@@ -25,6 +25,7 @@ from aiogram.types import (
 
 from app.bot.dispatcher import create_dispatcher
 from app.core.limits import RateLimiter
+from app.core.search import SearchService
 from app.core.service import ProfileService
 
 USER_ID = 1001
@@ -91,7 +92,11 @@ class MemoryCounters:
 
 class BotHarness:
     def __init__(
-        self, service: ProfileService, rate_limit: int = 1000, policy_url: str | None = None
+        self,
+        service: ProfileService,
+        search: SearchService,
+        rate_limit: int = 1000,
+        policy_url: str | None = None,
     ) -> None:
         self.session = FakeSession()
         self.bot = Bot(
@@ -103,6 +108,7 @@ class BotHarness:
         self.dp: Dispatcher = create_dispatcher(
             self.storage,
             service,
+            search,
             RateLimiter(MemoryCounters(), rate_limit, 60),
             policy_url=policy_url,
             resume_max_bytes=10_000,

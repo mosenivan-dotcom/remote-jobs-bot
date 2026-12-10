@@ -1,4 +1,4 @@
-"""/privacy, /delete_me, /help, /search and the fallback for anything else."""
+"""/privacy, /delete_me, /help and the fallback for anything else."""
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
@@ -44,10 +44,6 @@ async def cmd_help(message: Message) -> None:
     await message.answer(texts.HELP)
 
 
-async def cmd_search(message: Message) -> None:
-    await message.answer(texts.SEARCH_SOON)
-
-
 async def on_unknown_message(
     message: Message, state: FSMContext, service: ProfileService, bot: Bot
 ) -> None:
@@ -83,7 +79,6 @@ def create_router() -> Router:
     router.callback_query.register(on_delete_yes, DeleteCb.filter(F.action == "yes"))
     router.callback_query.register(on_delete_no, DeleteCb.filter(F.action == "no"))
     router.message.register(cmd_help, Command("help"))
-    router.message.register(cmd_search, Command("search"))
     return router
 
 

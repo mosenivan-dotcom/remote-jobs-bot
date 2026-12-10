@@ -7,9 +7,10 @@ from aiogram.fsm.storage.base import BaseStorage
 from aiogram.types import ErrorEvent
 
 from app.bot import texts
-from app.bot.handlers import common, onboarding, profile
+from app.bot.handlers import common, onboarding, profile, search
 from app.bot.middlewares import RateLimitMiddleware
 from app.core.limits import RateLimiter
+from app.core.search import SearchService
 from app.core.service import ProfileService
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ async def on_error(event: ErrorEvent) -> None:
 def create_dispatcher(
     storage: BaseStorage,
     service: ProfileService,
+    search_service: SearchService,
     limiter: RateLimiter,
     *,
     policy_url: str | None,
@@ -38,6 +40,7 @@ def create_dispatcher(
     dp = Dispatcher(
         storage=storage,
         service=service,
+        search=search_service,
         policy_url=policy_url,
         resume_max_bytes=resume_max_bytes,
     )
@@ -50,6 +53,7 @@ def create_dispatcher(
     # Command routers go first so commands work in any FSM state.
     dp.include_routers(
         common.create_router(),
+        search.create_router(),
         onboarding.create_router(),
         profile.create_router(),
         common.create_fallback_router(),

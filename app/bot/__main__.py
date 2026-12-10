@@ -14,6 +14,7 @@ from app.bot import texts
 from app.bot.dispatcher import create_dispatcher
 from app.config import get_settings
 from app.core.limits import RateLimiter
+from app.core.search import SearchService, SearchSettings
 from app.core.service import ProfileService, make_metrics_sink
 from app.db.session import create_engine, create_session_factory
 from app.llm.client import build_llm_client
@@ -42,6 +43,27 @@ async def main() -> None:
             redis, settings.resume_parse_limit, settings.resume_parse_window_seconds
         ),
     )
+    rank_llm = build_llm_client(
+        settings,
+        metrics=make_metrics_sink(sessions),
+        model=settings.llm_rank_model or None,
+        reasoning_effort=settings.llm_rank_reasoning_effort or None,
+    )
+    search_service = SearchService(
+        sessions,
+        rank_llm,
+        SearchSettings(
+            threshold=settings.remote_confidence_threshold,
+            candidates=settings.search_candidates,
+            rank_per_search=settings.rank_per_search,
+            rank_batch_size=settings.rank_batch_size,
+            rank_timeout_seconds=settings.rank_timeout_seconds,
+            rank_daily_limit=settings.rank_daily_limit,
+            min_score=settings.rank_min_score,
+        ),
+        policy_version=settings.policy_version,
+        limiter=RateLimiter(redis, settings.search_limit, settings.search_window_seconds),
+    )
     limiter = RateLimiter(redis, settings.user_rate_limit, settings.user_rate_window_seconds)
     # Drafts of unfinished scenarios expire instead of living in Redis forever.
     storage = RedisStorage(
@@ -50,6 +72,7 @@ async def main() -> None:
     dp = create_dispatcher(
         storage,
         service,
+        search_service,
         limiter,
         policy_url=settings.policy_url or None,
         resume_max_bytes=settings.resume_max_bytes,

@@ -12,6 +12,7 @@ from app.bot import texts
 from app.bot.states import Onboarding
 from app.core.clarify import QuestionKey
 from app.core.profile_edit import EditableField
+from app.core.search import SearchService, SearchSettings
 from app.core.service import ProfileService, make_metrics_sink
 from app.db.models import Profile, User
 from app.llm.client import LLMClient
@@ -40,7 +41,11 @@ def make_harness(
     provider = FakeProvider(responses if responses is not None else [PARSED])
     llm = LLMClient(provider, "m", metrics=make_metrics_sink(session_factory))
     service = ProfileService(session_factory, llm, policy_version="v1", resume_max_bytes=10_000)
-    return BotHarness(service, **kwargs), provider  # type: ignore[arg-type]
+    rank_llm = LLMClient(FakeProvider(default='{"items": []}'), "rank-model")
+    search = SearchService(
+        session_factory, rank_llm, SearchSettings(threshold=0.8), policy_version="v1"
+    )
+    return BotHarness(service, search, **kwargs), provider  # type: ignore[arg-type]
 
 
 async def onboard(harness: BotHarness) -> None:
@@ -102,7 +107,8 @@ async def test_text_resume_to_ready_profile(
     await harness.press(harness.buttons()[texts.CHOICE_LABELS["contractor"]])
     assert harness.replies() == [texts.QUESTIONS[QuestionKey.TIMEZONE]]
     await harness.press(harness.buttons()["МСК"])
-    assert harness.replies() == [texts.PROFILE_READY]
+    # The first digest follows right away; the test database has no vacancies.
+    assert harness.replies() == [texts.PROFILE_READY, texts.SEARCHING, texts.NO_VACANCIES]
 
     row = await stored_profile(session_factory)
     assert row is not None and row.confirmed_at is not None
@@ -226,7 +232,7 @@ async def test_commands_work_inside_scenarios(
     await harness.send_text("/help")
     assert harness.replies() == [texts.HELP]
     await harness.send_text("/search")
-    assert harness.replies() == [texts.SEARCH_SOON]
+    assert harness.replies() == [texts.SEARCHING, texts.SEARCH_NO_PROFILE]
     assert provider.calls == []
 
 
@@ -414,7 +420,7 @@ async def test_clarifying_questions_answered_by_text(
     await harness.send_text("где-нибудь")
     assert harness.replies() == [texts.TYPED_ANSWER_FAILED]
     await harness.send_text("МСК+2")
-    assert harness.replies() == [texts.PROFILE_READY]
+    assert harness.replies() == [texts.PROFILE_READY, texts.SEARCHING, texts.NO_VACANCIES]
 
     row = await stored_profile(session_factory)
     assert row is not None

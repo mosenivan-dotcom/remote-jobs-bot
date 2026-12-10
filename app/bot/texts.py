@@ -4,6 +4,7 @@ from html import escape
 
 from app.core.clarify import ANY, QuestionKey
 from app.core.profile_edit import EditableField
+from app.core.search import VacancyCard
 from app.core.service import StoredData
 from app.llm.schemas import Profile
 from app.resume.extract import ResumeErrorCode
@@ -93,12 +94,8 @@ BTN_FIX = "Исправить"
 BTN_EDIT = "Изменить"
 BTN_NEW_RESUME = "Новое резюме"
 BTN_DONE = "Готово"
-PROFILE_READY = (
-    "Профиль готов ✅\n\n"
-    "Подборка вакансий появится совсем скоро — я пришлю сообщение. "
-    "А пока можно проверить профиль: /profile"
-)
-PROFILE_SAVED = "Сохранил изменения ✅"
+PROFILE_READY = "Профиль готов ✅ Посмотреть и изменить его можно в /profile."
+PROFILE_SAVED = "Сохранил изменения ✅ Новая подборка по обновлённому профилю — /search"
 NO_PROFILE = "Профиля пока нет. Пришлите резюме — /resume"
 CHOOSE_FIELD = "Что исправить?"
 ENTER_VALUE = "Напишите новое значение."
@@ -173,7 +170,33 @@ HELP = (
     "/delete_me — удалить все данные\n"
     "/help — эта справка"
 )
-SEARCH_SOON = "Подборка вакансий появится в ближайшем обновлении — я напишу, когда будет готово."
+
+# --- digest -------------------------------------------------------------------
+
+SEARCHING = "Подбираю вакансии…"
+SEARCH_BUSY = "Уже подбираю, секунду."
+SEARCH_LIMIT = "Слишком много подборок за час. Попробуйте позже."
+SEARCH_NO_PROFILE = "Сначала нужен профиль — пришлите резюме: /resume"
+NO_VACANCIES = (
+    "Подходящих удалённых вакансий пока не нашёл. Попробуйте расширить профиль — "
+    "добавить роли и навыки или снизить минимальную зарплату. База пополняется каждый день."
+)
+NO_MORE_VACANCIES = (
+    "Новых подходящих вакансий больше нет. Можно расширить профиль или заглянуть позже — "
+    "база пополняется каждый день."
+)
+DIGEST_MORE = "Показать ещё или поправить профиль?"
+BTN_OPEN = "Открыть вакансию"
+BTN_LIKE = "👍"
+BTN_DISLIKE = "👎"
+BTN_MORE = "Ещё 5"
+BTN_SUBSCRIBE = "Подписаться на новые"
+BTN_EDIT_PROFILE = "Изменить профиль"
+FEEDBACK_LIKE = "Учту: больше похожих"
+FEEDBACK_DISLIKE = "Учту: такие не показываю"
+SUBSCRIBE_SOON = "Подписка на новые вакансии появится в ближайшем обновлении."
+SALARY_UNKNOWN = "не указана"
+FALLBACK_REASON = "Подходит по вашим ролям и навыкам."
 UNKNOWN = (
     "Не понял. Чтобы загрузить резюме, пришлите его файлом (PDF, DOCX) или текстом целиком. "
     "Список команд — /help"
@@ -184,6 +207,8 @@ USE_BUTTONS = (
 TYPED_ANSWER_FAILED = "Не понял ответ — выберите вариант кнопкой ниже или напишите иначе."
 TOO_MANY_REQUESTS = "Слишком много сообщений подряд. Подождите минуту, пожалуйста."
 INTERNAL_ERROR = "Что-то пошло не так. Попробуйте ещё раз чуть позже."
+
+CURRENCY_SIGNS = {"RUB": "₽", "USD": "$", "EUR": "€"}
 
 COMMANDS: dict[str, str] = {
     "start": "Начать",
@@ -273,3 +298,51 @@ def stored_data(data: StoredData | None) -> str:
         f"• резюме (текст без контактов): {data.resumes}\n"
         f"• профиль: {'есть' if data.has_profile else 'нет'}"
     )
+
+
+def salary_range(low: int | None, high: int | None, currency: str | None) -> str:
+    if low is None and high is None:
+        return SALARY_UNKNOWN
+    sign = CURRENCY_SIGNS.get(currency or "RUB", currency or "")
+    if low is not None and high is not None and low != high:
+        return f"{money(low)}–{money(high)} {sign}"
+    if low is not None and high is not None:
+        return f"{money(low)} {sign}"
+    if low is not None:
+        return f"от {money(low)} {sign}"
+    return f"до {money(high or 0)} {sign}"
+
+
+def fallback_reason(skills: list[str]) -> str:
+    if skills:
+        return f"Совпадают навыки: {', '.join(skills)}."
+    return FALLBACK_REASON
+
+
+def vacancy_card(card: VacancyCard) -> str:
+    """One vacancy: title, company, salary, limits, source and date, why it fits."""
+    lines = [f"<b>{escape(card.title)}</b>"]
+    if card.company:
+        lines.append(escape(card.company))
+    lines.append(f"Зарплата: {salary_range(card.salary_from, card.salary_to, card.currency)}")
+    if card.geo_restriction:
+        lines.append(f"Ограничение: {escape(card.geo_restriction)}")
+    source = escape(card.source)
+    if card.published_at is not None:
+        source += f" · {card.published_at.strftime('%d.%m.%Y')}"
+    lines.append(source)
+    reason = card.reason or fallback_reason(card.matched_skills)
+    lines.append(f"\n<i>{escape(reason)}</i>")
+    return "\n".join(lines)
+
+
+def digest_footer(shown: int, has_more: bool, first: bool) -> str:
+    """Message under the cards; also the whole answer when nothing was found."""
+    if shown == 0:
+        return NO_VACANCIES if first else NO_MORE_VACANCIES
+    if shown < 5 and not has_more:
+        return (
+            f"Подходящих вакансий сейчас только {shown}. Чтобы находилось больше, "
+            "расширьте профиль — роли, навыки или минимальную зарплату."
+        )
+    return DIGEST_MORE
