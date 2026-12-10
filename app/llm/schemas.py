@@ -29,6 +29,14 @@ def _clean_list(values: Any, limit: int) -> list[str]:
     return result[:limit]
 
 
+def _normalize_currency(value: Any) -> Any:
+    if isinstance(value, str):
+        aliases = {"РУБ": "RUB", "Р": "RUB", "₽": "RUB", "$": "USD", "€": "EUR"}
+        upper = value.strip().upper().rstrip(".")
+        return aliases.get(upper, upper)
+    return value
+
+
 class Profile(BaseModel):
     """Job search profile built from a resume, a form and the user's answers."""
 
@@ -85,8 +93,97 @@ class Profile(BaseModel):
     @field_validator("salary_currency", mode="before")
     @classmethod
     def _currency(cls, value: Any) -> Any:
-        if isinstance(value, str):
-            aliases = {"РУБ": "RUB", "Р": "RUB", "₽": "RUB", "$": "USD", "€": "EUR"}
-            upper = value.strip().upper().rstrip(".")
-            return aliases.get(upper, upper)
-        return value
+        return _normalize_currency(value)
+
+
+RemoteStatus = Literal["remote", "hybrid", "office", "unclear"]
+VacancyEmployment = Literal["full", "part", "project"]
+MAX_VACANCIES_PER_POST = 5
+
+
+def _optional_text(value: Any, limit: int) -> str | None:
+    if value is None:
+        return None
+    text = " ".join(str(value).split())[:limit]
+    return text or None
+
+
+class ExtractedVacancy(BaseModel):
+    """One vacancy found in a channel post, with the remote-work verdict."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=300, description="Job title as in the post.")
+    company: str | None = Field(default=None, description="Employer name, null if not stated.")
+    summary: str = Field(
+        min_length=1,
+        max_length=600,
+        description="1-3 sentences in Russian: what the job is and key conditions.",
+    )
+    salary_from: int | None = Field(default=None, ge=0, description="Monthly salary from.")
+    salary_to: int | None = Field(default=None, ge=0, description="Monthly salary to.")
+    currency: Currency | None = Field(default=None, description="Currency of the salary.")
+    salary_gross: bool | None = Field(
+        default=None, description="true if before tax, false if net, null if not stated."
+    )
+    employment_type: VacancyEmployment | None = Field(
+        default=None, description="full, part or project; null if not stated."
+    )
+    experience_level: Level | None = Field(default=None, description="Seniority if stated.")
+    skills: list[ShortStr] = Field(default_factory=list, description="Up to 20 skills/tools.")
+    remote_status: RemoteStatus = Field(description="Work format verdict.")
+    remote_confidence: float = Field(ge=0, le=1, description="Confidence of remote_status.")
+    remote_quote: str | None = Field(
+        default=None, description="Exact fragment of the post that supports remote_status."
+    )
+    geo_restriction: str | None = Field(
+        default=None, description="Where the worker must live or time zone, e.g. 'только РФ'."
+    )
+
+    @field_validator("company", mode="before")
+    @classmethod
+    def _company(cls, value: Any) -> str | None:
+        return _optional_text(value, 300)
+
+    @field_validator("remote_quote", mode="before")
+    @classmethod
+    def _quote(cls, value: Any) -> str | None:
+        return _optional_text(value, 300)
+
+    @field_validator("geo_restriction", mode="before")
+    @classmethod
+    def _geo(cls, value: Any) -> str | None:
+        return _optional_text(value, 200)
+
+    @field_validator("title", "summary", mode="before")
+    @classmethod
+    def _squash(cls, value: Any) -> Any:
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+    @field_validator("skills", mode="before")
+    @classmethod
+    def _skills(cls, value: Any) -> list[str]:
+        return _clean_list(value, 20)
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _currency(cls, value: Any) -> Any:
+        return _normalize_currency(value)
+
+
+class PostExtraction(BaseModel):
+    """Result of extract_vacancy for one post: up to 5 vacancies or none."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_vacancy_post: bool = Field(
+        description="true if the post offers at least one job; false for ads, resumes, news."
+    )
+    vacancies: list[ExtractedVacancy] = Field(
+        default_factory=list, description="Vacancies in the post, at most 5."
+    )
+
+    @field_validator("vacancies", mode="after")
+    @classmethod
+    def _cap(cls, value: list[ExtractedVacancy]) -> list[ExtractedVacancy]:
+        return value[:MAX_VACANCIES_PER_POST]

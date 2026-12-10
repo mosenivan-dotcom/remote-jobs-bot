@@ -5,9 +5,10 @@ from datetime import date
 
 from app.llm.client import LLMClient
 from app.llm.prompts import load_prompt
-from app.llm.schemas import Profile
+from app.llm.schemas import PostExtraction, Profile
 
 PARSE_RESUME_VERSION = "v2"
+EXTRACT_VACANCY_VERSION = "v1"
 
 
 def _fence(text: str, tag: str) -> str:
@@ -28,4 +29,17 @@ async def parse_resume(
             "today": (today or date.today()).isoformat(),
         },
         user_id=user_id,
+    )
+
+
+async def extract_vacancy(client: LLMClient, post_text: str, channel: str) -> PostExtraction:
+    """Find vacancies in a channel post and judge their work format (one LLM call).
+
+    The text must already have contacts removed.
+    """
+    prompt = load_prompt("extract_vacancy", EXTRACT_VACANCY_VERSION)
+    return await client.complete(
+        prompt,
+        PostExtraction,
+        {"post": _fence(post_text, "post"), "channel": channel.lstrip("@")},
     )

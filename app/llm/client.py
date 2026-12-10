@@ -167,8 +167,14 @@ class LLMClient:
                 logger.exception("failed to store llm metrics")
 
 
-def build_llm_client(settings: Settings, metrics: MetricsSink | None = None) -> LLMClient:
-    """Create the client for the provider chosen in the config."""
+def build_llm_client(
+    settings: Settings, metrics: MetricsSink | None = None, model: str | None = None
+) -> LLMClient:
+    """Create the client for the provider chosen in the config.
+
+    `model` overrides LLM_MODEL for a task with its own model (e.g. LLM_EXTRACT_MODEL),
+    which on Groq also means its own rate-limit quota.
+    """
     provider: LLMProvider
     if settings.llm_provider == "groq":
         if settings.groq_api_key is None:
@@ -183,7 +189,7 @@ def build_llm_client(settings: Settings, metrics: MetricsSink | None = None) -> 
         provider = FakeProvider()
     return LLMClient(
         provider,
-        model=settings.llm_model,
+        model=model or settings.llm_model,
         price_input_per_m=settings.llm_price_input_per_m,
         price_output_per_m=settings.llm_price_output_per_m,
         metrics=metrics,
