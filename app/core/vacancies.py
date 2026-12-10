@@ -29,6 +29,14 @@ _QUOTE_NOISE = re.compile(r"[\s\"'«»“”„`*_~|]+")
 _ELLIPSIS = re.compile(r"\.{3,}|…")
 MIN_QUOTE_PART = 5
 UNVERIFIED_REMOTE_CONFIDENCE = 0.5
+IMPLIED_REMOTE_CONFIDENCE = 0.7
+# On-site duties inside the remote quote itself ("удалённо + командировки до 40%"): doubt.
+_QUOTE_ONSITE = re.compile(
+    r"командиров|выезд|гибрид|hybrid|on-?site|"
+    r"\d+ (?:дн[яей]|раза?) в (?:неделю|месяц)[^.\n]{0,20}офис|офис[^.\n]{0,20}\d+ (?:дн|раз)",
+    re.IGNORECASE,
+)
+_HASHTAG = re.compile(r"#\w+")
 
 
 def clean_post_text(text: str, max_chars: int) -> str:
@@ -78,12 +86,19 @@ class RemoteVerdict:
 
 
 def verify_remote(status: str, confidence: float, quote: str | None, text: str) -> RemoteVerdict:
-    """A "remote" verdict must be backed by a quote that really is in the post.
+    """A "remote" verdict must be backed by a quote that is in the post and says "remote".
 
-    Otherwise it becomes "unclear" with low confidence: doubt means we do not show it.
+    No such quote: "unclear" with low confidence. A quote whose only remote signal is a
+    hashtag (or none at all), or that itself mentions trips or office days, means remote is
+    implied or doubtful: confidence is capped below the showing threshold. Doubt means we
+    do not show it.
     """
-    if status == "remote" and not quote_in_text(quote, text):
+    if status != "remote":
+        return RemoteVerdict(status, confidence)
+    if not quote or not quote_in_text(quote, text):
         return RemoteVerdict("unclear", min(confidence, UNVERIFIED_REMOTE_CONFIDENCE))
+    if not _REMOTE_MARKERS.search(_HASHTAG.sub(" ", quote)) or _QUOTE_ONSITE.search(quote):
+        return RemoteVerdict("remote", min(confidence, IMPLIED_REMOTE_CONFIDENCE))
     return RemoteVerdict(status, confidence)
 
 

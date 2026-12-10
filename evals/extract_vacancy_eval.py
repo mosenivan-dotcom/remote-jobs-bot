@@ -32,6 +32,8 @@ class CaseResult:
     # (expected remote, shown by the pipeline) per expected vacancy.
     remote: list[tuple[bool, bool]] = field(default_factory=list)
     error: str | None = None
+    # The model's answer, kept in results so a rule change can be re-scored offline.
+    answer: dict[str, Any] | None = None
 
 
 def load_cases() -> list[dict[str, Any]]:
@@ -95,7 +97,13 @@ def score(
                 not skipped and is_showable(verdict.status, verdict.confidence, True, threshold),
             )
         )
-    return CaseResult(case["id"], extraction_ok=not failures, failures=failures, remote=remote)
+    return CaseResult(
+        case["id"],
+        extraction_ok=not failures,
+        failures=failures,
+        remote=remote,
+        answer=extraction.model_dump(mode="json") if extraction else None,
+    )
 
 
 def metrics(results: list[CaseResult]) -> dict[str, float]:
@@ -143,7 +151,13 @@ def summary(results: list[CaseResult], model: str, threshold: float) -> dict[str
         "date": date.today().isoformat(),
         "metrics": metrics(results),
         "cases": [
-            {"case": r.case, "ok": r.extraction_ok, "failures": r.failures, "error": r.error}
+            {
+                "case": r.case,
+                "ok": r.extraction_ok,
+                "failures": r.failures,
+                "error": r.error,
+                "answer": r.answer,
+            }
             for r in results
         ],
     }

@@ -3,7 +3,7 @@
 import re
 from typing import Any
 
-from app.core.vacancies import clean_post_text
+from app.core.vacancies import _HASHTAG, _REMOTE_MARKERS, clean_post_text
 from app.llm.schemas import ExtractedVacancy, PostExtraction
 from evals.extract_vacancy_eval import load_cases, metrics, passed, score
 
@@ -30,6 +30,14 @@ def test_contacts_are_stripped_from_every_case() -> None:
         assert "https://" not in cleaned, case["id"]
 
 
+def remote_line(text: str) -> str:
+    """First line of a post that says "remote" outside hashtags: a quote that passes the check."""
+    for line in text.splitlines():
+        if _REMOTE_MARKERS.search(_HASHTAG.sub(" ", line)):
+            return line.strip()[:200]
+    return text[:20]
+
+
 def answer(case_id: str, **overrides: Any) -> PostExtraction:
     """A perfect answer for a case built from its expectations."""
     case = CASES[case_id]
@@ -45,7 +53,7 @@ def answer(case_id: str, **overrides: Any) -> PostExtraction:
                 salary_to=want.get("salary_to"),
                 remote_status=remote,
                 remote_confidence=0.95,
-                remote_quote=overrides.get("quote", case["text"][:20]),
+                remote_quote=overrides.get("quote", remote_line(text_of(case_id))),
                 geo_restriction="только РФ" if want.get("geo") else None,
             )
         )
@@ -66,14 +74,24 @@ def test_perfect_answers_pass() -> None:
     assert passed(report)
 
 
-def test_hybrid_answered_as_remote_is_a_false_remote() -> None:
-    case_id = "03_hybrid_explicit"
-    wrong = answer(case_id)
+def test_office_answered_as_remote_is_a_false_remote() -> None:
+    # The quote is real and says "remote", so the rules let it through: the scorer must count it.
+    case_id = "04_first_months_office"
+    wrong = answer(case_id, quote="Удалённая работа после испытательного срока")
     wrong.vacancies[0].remote_status = "remote"
     result = score(CASES[case_id], text_of(case_id), wrong, 0.8)
     assert result.remote == [(False, True)]
     m = metrics([result])
     assert m["false_remote"] == 1.0
+
+
+def test_hybrid_quote_answered_as_remote_is_not_shown() -> None:
+    case_id = "03_hybrid_explicit"
+    quote = "гибрид, 2 дня в неделю в офисе в Москве (м. Белорусская), остальное — удалённо"
+    wrong = answer(case_id, quote=quote)
+    wrong.vacancies[0].remote_status = "remote"
+    result = score(CASES[case_id], text_of(case_id), wrong, 0.8)
+    assert result.remote == [(False, False)]
 
 
 def test_missing_answer_and_wrong_count_fail_extraction() -> None:

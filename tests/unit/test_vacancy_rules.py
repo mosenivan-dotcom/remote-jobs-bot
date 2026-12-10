@@ -68,9 +68,17 @@ def test_unverified_remote_becomes_unclear() -> None:
     text = "Менеджер, офис в Москве"
     assert verify_remote("remote", 0.95, "полностью удалённо", text).status == "unclear"
     assert verify_remote("remote", 0.95, None, text).confidence <= 0.5
-    verified = verify_remote("remote", 0.95, "офис в Москве", text)
-    assert (verified.status, verified.confidence) == ("remote", 0.95)
     assert verify_remote("hybrid", 0.9, None, text).status == "hybrid"
+
+
+def test_remote_quote_must_say_remote() -> None:
+    text = "#удаленка\nМенеджер. Офис в Москве. Работа полностью удалённо, из любого города."
+    verified = verify_remote("remote", 0.95, "Работа полностью удалённо", text)
+    assert (verified.status, verified.confidence) == ("remote", 0.95)
+    # A quote without a remote signal (e.g. from a neighbouring digest item) cannot show it.
+    assert verify_remote("remote", 0.95, "Офис в Москве", text).confidence < 0.8
+    # Remote only in a hashtag is merely implied.
+    assert verify_remote("remote", 0.95, "#удаленка", text).confidence < 0.8
 
 
 @pytest.mark.parametrize(
@@ -99,3 +107,18 @@ def test_dedup_key_normalizes_title_and_company() -> None:
 
 def test_post_url() -> None:
     assert post_url("@zdemcv", 42) == "https://t.me/zdemcv/42"
+
+
+@pytest.mark.parametrize(
+    ("quote", "shown"),
+    [
+        ("Удалённо + командировки к клиентам по России до 40% времени.", False),
+        ("Удалённо, но выезды на объекты раз в месяц", False),
+        ("Удалённо, 2 дня в неделю в офисе", False),
+        ("Полностью удалённо, офис не нужен", True),
+        ("Работа удалённо из любой точки мира", True),
+    ],
+)
+def test_remote_quote_with_onsite_duties_is_doubtful(quote: str, shown: bool) -> None:
+    verdict = verify_remote("remote", 0.95, quote, f"Вакансия. {quote}")
+    assert is_showable(verdict.status, verdict.confidence, True, 0.8) is shown

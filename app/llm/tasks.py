@@ -8,7 +8,7 @@ from app.llm.prompts import load_prompt
 from app.llm.schemas import PostExtraction, Profile
 
 PARSE_RESUME_VERSION = "v2"
-EXTRACT_VACANCY_VERSION = "v1"
+EXTRACT_VACANCY_VERSION = "v2"
 
 
 def _fence(text: str, tag: str) -> str:
