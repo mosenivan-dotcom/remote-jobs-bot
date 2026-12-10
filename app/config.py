@@ -69,10 +69,11 @@ class Settings(BaseSettings):
     telegram_flood_wait_max_seconds: int = Field(default=120, ge=0)
     collect_interval_minutes: int = Field(default=30, gt=0, le=60)
 
-    # extract_vacancy: model (empty = LLM_MODEL), batch per worker tick, daily call cap.
-    llm_extract_model: str | None = None
-    extract_batch_size: int = Field(default=4, gt=0)
-    extract_daily_limit: int = Field(default=300, ge=0)
+    # extract_vacancy: own model (empty = LLM_MODEL), posts per worker tick, daily call cap.
+    # Defaults fit the Groq free tier of gpt-oss-20b: 8K tokens/min, 200K tokens/day.
+    llm_extract_model: str | None = "openai/gpt-oss-20b"
+    extract_batch_size: int = Field(default=2, gt=0)
+    extract_daily_limit: int = Field(default=60, ge=0)
     extract_max_chars: int = Field(default=4000, gt=200)
 
     # Vacancies older than this are deactivated and never shown.

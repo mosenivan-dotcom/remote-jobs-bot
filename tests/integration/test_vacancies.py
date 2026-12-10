@@ -10,12 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.collectors.telegram import RawPost
 from app.config import Settings
-from app.core.posts import EXTRACTOR_VERSION, NewPost, PostProcessor, store_posts
+from app.core.posts import EXTRACTOR_VERSION, NewPost, PostProcessor, ProcessStats, store_posts
 from app.core.service import make_metrics_sink
 from app.core.vacancies import is_showable
 from app.db.models import ChannelPost, CollectorRun, Vacancy
 from app.db.repositories import vacancies as repo
 from app.llm.client import LLMClient
+from app.llm.providers.base import ProviderError
 from app.llm.providers.fake import FakeProvider
 from app.workers.jobs import run_collection
 
@@ -158,17 +159,37 @@ async def test_hallucinated_remote_quote_is_not_shown(
     assert not is_showable(row.remote_status, row.remote_confidence, row.is_active, 0.8)
 
 
-async def test_llm_failure_counts_attempt_and_stops_batch(
+async def test_invalid_answers_count_attempts_until_failed(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
-    proc, provider = processor(session_factory, ["not json", "still not json"])
+    proc, provider = processor(session_factory, [], daily_limit=100)
+    provider._default = "not json"  # every answer is invalid
+    for _ in range(3):
+        stats = await proc.process_pending(5)
+        assert stats.failed == 2  # an invalid post does not block the next one
+    posts = sorted(await all_rows(session_factory, ChannelPost), key=lambda p: p.message_id)
+    assert [(p.status, p.attempts) for p in posts] == [("failed", 3), ("failed", 3)]
+    assert await proc.process_pending(5) == ProcessStats()  # failed posts leave the queue
+
+
+class DownProvider:
+    name = "down"
+
+    async def chat(self, messages: Any, **kwargs: Any) -> Any:
+        raise ProviderError("groq status 429")
+
+
+async def test_provider_outage_keeps_posts_pending_and_stops_batch(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
+    llm = LLMClient(DownProvider(), "m", metrics=make_metrics_sink(session_factory))
+    proc = PostProcessor(session_factory, llm, 100, ttl_days=30, clock=lambda: NOW)
     stats = await proc.process_pending(5)
     assert stats.failed == 1
-    assert len(provider.calls) == 2  # one validation retry, then the batch stops
-    posts = sorted(await all_rows(session_factory, ChannelPost), key=lambda p: p.message_id)
-    # Post 2 is older, so it was tried first; post 1 waits for the next batch.
-    assert [(p.status, p.attempts) for p in posts] == [("pending", 0), ("pending", 1)]
+    posts = await all_rows(session_factory, ChannelPost)
+    assert [(p.status, p.attempts) for p in posts] == [("pending", 0), ("pending", 0)]
 
 
 async def test_daily_limit_stops_llm_calls(

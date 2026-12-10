@@ -27,6 +27,10 @@ class LLMError(Exception):
     """The task could not be completed: provider failure or invalid answer after a retry."""
 
 
+class LLMUnavailableError(LLMError):
+    """The provider failed (network, rate limit, outage): the input itself is not at fault."""
+
+
 @dataclass(frozen=True)
 class LLMCallRecord:
     user_id: int | None
@@ -88,7 +92,7 @@ class LLMClient:
             except ProviderError as exc:
                 await self._record(prompt, user_id, 0, 0, started, ok=False)
                 logger.error("llm task=%s provider error: %s", prompt.task, exc)
-                raise LLMError(str(exc)) from exc
+                raise LLMUnavailableError(str(exc)) from exc
             try:
                 result = schema.model_validate_json(_extract_json(response.content))
             except ValidationError as exc:

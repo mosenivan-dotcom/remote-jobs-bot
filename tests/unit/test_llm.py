@@ -9,7 +9,13 @@ import pytest
 import respx
 
 from app.config import Settings
-from app.llm.client import LLMCallRecord, LLMClient, LLMError, build_llm_client
+from app.llm.client import (
+    LLMCallRecord,
+    LLMClient,
+    LLMError,
+    LLMUnavailableError,
+    build_llm_client,
+)
 from app.llm.prompts import Prompt, load_prompt
 from app.llm.providers.fake import FakeProvider
 from app.llm.providers.groq import GroqProvider
@@ -162,6 +168,31 @@ async def test_groq_client_error_becomes_llm_error_without_body(
     with pytest.raises(LLMError, match="status 400"):
         await parse_resume(LLMClient(GroqProvider("key", BASE, timeout=5), "m"), PRIVATE_TEXT)
     assert PRIVATE_TEXT not in caplog.text
+
+
+@respx.mock
+async def test_groq_schema_rejection_goes_to_validation_retry() -> None:
+    rejected = {
+        "error": {
+            "code": "json_validate_failed",
+            "message": "Failed to validate JSON",
+            "failed_generation": '{"roles": "not a list"',
+        }
+    }
+    route = respx.post(f"{BASE}/chat/completions").mock(
+        side_effect=[httpx.Response(400, json=rejected), httpx.Response(200, json=groq_body(VALID))]
+    )
+    profile = await parse_resume(LLMClient(GroqProvider("key", BASE, timeout=5), "m"), "x")
+    assert profile.level == "senior"
+    retry = json.loads(route.calls.last.request.content)["messages"]
+    assert retry[-1]["content"].startswith("The answer failed validation")
+
+
+@respx.mock
+async def test_groq_provider_failure_is_unavailable_error() -> None:
+    respx.post(f"{BASE}/chat/completions").respond(401, json={"error": {"code": "invalid_key"}})
+    with pytest.raises(LLMUnavailableError):
+        await parse_resume(LLMClient(GroqProvider("key", BASE, timeout=5), "m"), "x")
 
 
 @respx.mock

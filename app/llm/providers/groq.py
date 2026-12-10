@@ -75,11 +75,31 @@ class GroqProvider:
                 logger.warning("groq status %s, retry in %.1fs", response.status_code, wait)
                 await asyncio.sleep(wait)
                 continue
+            failed = self._failed_generation(response)
+            if failed is not None:
+                # Groq rejected an answer that broke the schema: hand it to the client,
+                # whose own validation retries once with the errors.
+                return ProviderResponse(
+                    content=failed, prompt_tokens=0, completion_tokens=0, model=model
+                )
             if response.status_code != httpx.codes.OK:
                 # The body may echo the prompt, so only the status goes into the error.
                 raise ProviderError(f"groq status {response.status_code}")
             return self._parse(response, model)
         raise ProviderError("groq retries exhausted")  # pragma: no cover
+
+    @staticmethod
+    def _failed_generation(response: httpx.Response) -> str | None:
+        """Text of an answer Groq refused with 400 json_validate_failed, else None."""
+        if response.status_code != httpx.codes.BAD_REQUEST:
+            return None
+        try:
+            error = response.json().get("error") or {}
+        except ValueError:
+            return None
+        if error.get("code") != "json_validate_failed":
+            return None
+        return str(error.get("failed_generation") or "")
 
     @staticmethod
     def _parse(response: httpx.Response, model: str) -> ProviderResponse:

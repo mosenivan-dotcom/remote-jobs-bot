@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.vacancies import clean_post_text, dedup_key, post_url, prefilter, verify_remote
 from app.db.models import ChannelPost
 from app.db.repositories import vacancies as repo
-from app.llm.client import LLMClient, LLMError
+from app.llm.client import LLMClient, LLMError, LLMUnavailableError
 from app.llm.schemas import ExtractedVacancy, PostExtraction
 from app.llm.tasks import EXTRACT_VACANCY_VERSION, extract_vacancy
 
@@ -148,16 +148,21 @@ class PostProcessor:
             calls_left -= 1
             try:
                 extraction = await extract_vacancy(self._llm, post.text, post.channel)
+            except LLMUnavailableError:
+                # Rate limit or outage: the post is fine, try it again on a later tick.
+                stats.failed += 1
+                logger.warning("extract_vacancy unavailable, post %s stays pending", post.id)
+                break
             except LLMError:
-                # Usually a rate limit or an outage: count the attempt and stop the batch.
+                # The model could not produce a valid answer for this post twice in a row.
                 status = "failed" if post.attempts + 1 >= MAX_ATTEMPTS else "pending"
                 async with self._sessions.begin() as session:
                     await repo.set_post_status(
                         session, post.id, status, now=self._clock(), count_attempt=True
                     )
                 stats.failed += 1
-                logger.warning("extract_vacancy failed for post %s", post.id)
-                break
+                logger.warning("extract_vacancy gave no valid answer for post %s", post.id)
+                continue
             stats.vacancies_new += await self._save(post, extraction, stats)
         return stats
 
