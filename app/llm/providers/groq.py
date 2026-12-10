@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 4
 MAX_WAIT_SECONDS = 30.0
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+# Statuses that reject the request itself (e.g. too long, refused content), not the service.
+INPUT_REJECTED_STATUSES = {400, 413, 422}
 
 
 def _retry_after(response: httpx.Response, attempt: int) -> float:
@@ -84,7 +86,10 @@ class GroqProvider:
                 )
             if response.status_code != httpx.codes.OK:
                 # The body may echo the prompt, so only the status goes into the error.
-                raise ProviderError(f"groq status {response.status_code}")
+                raise ProviderError(
+                    f"groq status {response.status_code}",
+                    transient=response.status_code not in INPUT_REJECTED_STATUSES,
+                )
             return self._parse(response, model)
         raise ProviderError("groq retries exhausted")  # pragma: no cover
 

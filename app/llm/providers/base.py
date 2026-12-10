@@ -5,7 +5,15 @@ from typing import Any, Protocol
 
 
 class ProviderError(Exception):
-    """Provider call failed (network, HTTP status, malformed envelope)."""
+    """Provider call failed (network, HTTP status, malformed envelope).
+
+    transient=True: the provider is down, rate-limited or misconfigured, so the same input
+    may succeed later. transient=False: the provider rejected this particular input.
+    """
+
+    def __init__(self, message: str, *, transient: bool = True) -> None:
+        super().__init__(message)
+        self.transient = transient
 
 
 @dataclass(frozen=True)

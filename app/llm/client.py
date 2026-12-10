@@ -92,7 +92,9 @@ class LLMClient:
             except ProviderError as exc:
                 await self._record(prompt, user_id, 0, 0, started, ok=False)
                 logger.error("llm task=%s provider error: %s", prompt.task, exc)
-                raise LLMUnavailableError(str(exc)) from exc
+                if exc.transient:
+                    raise LLMUnavailableError(str(exc)) from exc
+                raise LLMError(str(exc)) from exc
             try:
                 result = schema.model_validate_json(_extract_json(response.content))
             except ValidationError as exc:

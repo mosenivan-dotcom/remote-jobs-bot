@@ -24,6 +24,8 @@ SOURCE = "telegram"
 TASK = "extract_vacancy"
 EXTRACTOR_VERSION = f"{TASK}.{EXTRACT_VACANCY_VERSION}"
 MAX_ATTEMPTS = 3
+# Posts read per run for each allowed LLM call: most of them are skipped by the rules.
+PREFETCH_FACTOR = 10
 
 
 @dataclass(frozen=True)
@@ -128,13 +130,21 @@ class PostProcessor:
         return max(self._daily_limit - used, 0)
 
     async def process_pending(self, batch_size: int) -> ProcessStats:
+        """Handle the newest pending posts: up to batch_size LLM calls per run.
+
+        Newest first, so fresh vacancies are not stuck behind a backlog; posts older than
+        the vacancy TTL are skipped without an LLM call. Rule-skipped posts do not count
+        towards batch_size.
+        """
         stats = ProcessStats()
+        now = self._clock()
         async with self._sessions() as session:
-            posts = await repo.pending_posts(session, batch_size)
-        calls_left = await self._calls_left()
+            posts = await repo.pending_posts(session, batch_size * PREFETCH_FACTOR)
+        calls_left = min(await self._calls_left(), batch_size)
+        stale_before = now - timedelta(days=self._ttl_days)
 
         for post in posts:
-            reason = prefilter(post.text)
+            reason = "stale" if post.posted_at < stale_before else prefilter(post.text)
             if reason is not None:
                 async with self._sessions.begin() as session:
                     await repo.set_post_status(
@@ -154,7 +164,7 @@ class PostProcessor:
                 logger.warning("extract_vacancy unavailable, post %s stays pending", post.id)
                 break
             except LLMError:
-                # The model could not produce a valid answer for this post twice in a row.
+                # The provider rejected this post or the model gave no valid answer twice.
                 status = "failed" if post.attempts + 1 >= MAX_ATTEMPTS else "pending"
                 async with self._sessions.begin() as session:
                     await repo.set_post_status(
@@ -177,6 +187,8 @@ class PostProcessor:
                     post, index, item, single=len(items) == 1, ttl_days=self._ttl_days
                 )
                 new += await repo.upsert_vacancy(session, row)
+            # A reprocessed post may now hold fewer vacancies: hide the leftovers.
+            await repo.deactivate_post_leftovers(session, post.id, keep=len(items))
             await repo.set_post_status(
                 session,
                 post.id,

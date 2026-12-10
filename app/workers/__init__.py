@@ -32,6 +32,7 @@ class WorkerSettings:
         cron(collect_telegram, minute=_collect_minutes, run_at_startup=True, timeout=1800),
         # Every minute: a small batch keeps within the provider's tokens-per-minute limit.
         cron(process_posts, minute=None, second=30, timeout=600),
-        cron(deactivate_vacancies, hour=3, minute=15),
+        # Hourly, so a vacancy past its TTL is hidden within the hour.
+        cron(deactivate_vacancies, minute=15),
     ]
     max_jobs = 1

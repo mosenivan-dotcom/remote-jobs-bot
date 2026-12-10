@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -78,6 +78,15 @@ class Settings(BaseSettings):
 
     # Vacancies older than this are deactivated and never shown.
     vacancy_ttl_days: int = Field(default=30, gt=0)
+    # Texts of skipped / non-vacancy posts are blanked after this many days (third-party data).
+    post_retention_days: int = Field(default=7, gt=0)
+
+    @field_validator("collect_interval_minutes")
+    @classmethod
+    def _divides_hour(cls, value: int) -> int:
+        if 60 % value:
+            raise ValueError("must divide 60 (e.g. 10, 15, 20, 30, 60) for an even schedule")
+        return value
 
 
 @lru_cache

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, func, literal_column, select, update
+from sqlalchemy import ColumnElement, and_, func, literal_column, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,11 +44,11 @@ async def add_posts(session: AsyncSession, posts: Sequence[dict[str, Any]]) -> i
 
 
 async def pending_posts(session: AsyncSession, limit: int) -> list[ChannelPost]:
-    """Oldest-first queue of posts waiting for the pre-filter and the LLM."""
+    """Newest-first queue of posts waiting for the pre-filter and the LLM."""
     result = await session.execute(
         select(ChannelPost)
         .where(ChannelPost.status == "pending")
-        .order_by(ChannelPost.posted_at, ChannelPost.id)
+        .order_by(ChannelPost.posted_at.desc(), ChannelPost.id.desc())
         .limit(limit)
     )
     return list(result.scalars())
@@ -80,8 +80,9 @@ async def upsert_vacancy(session: AsyncSession, data: dict[str, Any]) -> bool:
     insert_stmt = insert(Vacancy).values(**data)
     refreshed: dict[str, Any] = {
         key: insert_stmt.excluded[key]
+        # is_active is never set back to true: a deactivated vacancy stays hidden.
         for key in data
-        if key not in {"source", "source_id", "collected_at"}
+        if key not in {"source", "source_id", "collected_at", "is_active"}
     }
     refreshed["updated_at"] = func.now()
     # xmax = 0 marks a row created by this statement, not updated by ON CONFLICT.
@@ -89,6 +90,53 @@ async def upsert_vacancy(session: AsyncSession, data: dict[str, Any]) -> bool:
         index_elements=["source", "source_id"], set_=refreshed
     ).returning(literal_column("xmax = 0"))
     return bool((await session.execute(statement)).scalar_one())
+
+
+async def deactivate_post_leftovers(session: AsyncSession, post_id: int, keep: int) -> None:
+    """Hide vacancies of a post whose index is no longer among its first `keep` items."""
+    rows = await session.execute(
+        select(Vacancy.id, Vacancy.source_id).where(
+            Vacancy.post_id == post_id, Vacancy.is_active.is_(True)
+        )
+    )
+    leftovers = [vid for vid, source_id in rows.all() if int(source_id.rsplit("/", 1)[1]) >= keep]
+    if leftovers:
+        await session.execute(
+            update(Vacancy).where(Vacancy.id.in_(leftovers)).values(is_active=False)
+        )
+
+
+async def purge_post_texts(session: AsyncSession, now: datetime, days: int, ttl_days: int) -> int:
+    """Blank texts of posts nobody needs any more; rows stay as the collection cursor.
+
+    Skipped, non-vacancy and failed posts lose their text after `days`; vacancy posts
+    after `ttl_days`, when their vacancies are retired anyway.
+    """
+    done = ChannelPost.status.in_(["skipped", "not_vacancy", "failed"])
+    result = await session.execute(
+        update(ChannelPost)
+        .where(
+            ChannelPost.text != "",
+            or_(
+                and_(done, ChannelPost.posted_at < now - timedelta(days=days)),
+                ChannelPost.posted_at < now - timedelta(days=ttl_days),
+            ),
+        )
+        .values(text="")
+        .returning(ChannelPost.id)
+    )
+    # Retired vacancies keep only what analytics needs: no post text, no raw extraction.
+    await session.execute(
+        update(Vacancy)
+        .where(
+            Vacancy.is_active.is_(False),
+            Vacancy.description != "",
+            func.coalesce(Vacancy.published_at, Vacancy.collected_at)
+            < now - timedelta(days=ttl_days),
+        )
+        .values(description="", raw={})
+    )
+    return len(result.all())
 
 
 async def deactivate_stale(session: AsyncSession, now: datetime, ttl_days: int) -> int:
