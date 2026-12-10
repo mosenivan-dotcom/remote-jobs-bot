@@ -24,16 +24,22 @@ def post(channel: str, message_id: int, days_ago: float, text: str = "Вакан
 
 
 class FakeSource:
+    """Mimics Telethon iter_messages(reverse=True): oldest first, id > min_id, from `since`."""
+
     def __init__(self, posts: dict[str, list[RawPost]], fail: dict[str, Exception]) -> None:
         self.posts = posts
         self.fail = fail
-        self.calls: list[tuple[str, int, int]] = []
+        self.calls: list[tuple[str, int, int, datetime | None]] = []
 
-    async def iter_posts(self, channel: str, min_id: int, limit: int) -> AsyncIterator[RawPost]:
-        self.calls.append((channel, min_id, limit))
-        for item in self.posts.get(channel, [])[:limit]:
-            if item.message_id <= min_id:
-                return
+    async def iter_posts(
+        self, channel: str, min_id: int, limit: int, since: datetime | None
+    ) -> AsyncIterator[RawPost]:
+        self.calls.append((channel, min_id, limit, since))
+        items = sorted(self.posts.get(channel, []), key=lambda p: p.message_id)
+        items = [p for p in items if p.message_id > min_id]
+        if since is not None:
+            items = [p for p in items if p.posted_at >= since]
+        for item in items[:limit]:
             yield item
         if channel in self.fail:
             raise self.fail[channel]
@@ -45,15 +51,15 @@ def test_channel_list_is_clean() -> None:
 
 
 async def test_first_run_goes_back_to_since_and_skips_empty_posts() -> None:
+    since = NOW - timedelta(days=14)
     source = FakeSource(
         {"a": [post("a", 5, 1), post("a", 4, 2, text="  "), post("a", 3, 20), post("a", 2, 30)]},
         {},
     )
-    result = await collect(
-        source, ["a"], {}, since=NOW - timedelta(days=14), max_posts_per_channel=10
-    )
+    result = await collect(source, ["a"], {}, since=since, max_posts_per_channel=10)
     assert [p.message_id for p in result.posts] == [5]
     assert result.channels_ok == 1
+    assert source.calls == [("a", 0, 10, since)]
 
 
 async def test_next_run_reads_only_new_posts() -> None:
@@ -62,8 +68,23 @@ async def test_next_run_reads_only_new_posts() -> None:
         source, ["a"], {"a": 5}, since=NOW - timedelta(days=14), max_posts_per_channel=10
     )
     # Old posts above the cursor are kept: `since` applies only to the first run.
-    assert [p.message_id for p in result.posts] == [7, 6]
-    assert source.calls == [("a", 5, 10)]
+    assert sorted(p.message_id for p in result.posts) == [6, 7]
+    assert source.calls == [("a", 5, 10, None)]
+
+
+async def test_long_gap_is_caught_up_over_several_runs() -> None:
+    source = FakeSource({"a": [post("a", i, 0) for i in range(1, 8)]}, {})
+    seen: list[int] = []
+    cursor = {"a": 1}
+    for _ in range(3):
+        result = await collect(
+            source, ["a"], cursor, since=NOW - timedelta(days=14), max_posts_per_channel=3
+        )
+        ids = [p.message_id for p in result.posts]
+        seen += ids
+        if ids:
+            cursor = {"a": max(ids)}
+    assert seen == [2, 3, 4, 5, 6, 7]  # nothing skipped despite the per-run limit
 
 
 async def test_broken_channel_does_not_stop_others() -> None:
@@ -115,8 +136,14 @@ async def test_telethon_source_maps_messages() -> None:
             FakeMessage(1, "x", None),
         ]
     )
-    posts = [p async for p in TelethonSource(client).iter_posts("zdemcv", 1, 50)]
-    assert client.kwargs == {"channel": "zdemcv", "limit": 50, "min_id": 1}
+    posts = [p async for p in TelethonSource(client).iter_posts("zdemcv", 1, 50, None)]
+    assert client.kwargs == {
+        "channel": "zdemcv",
+        "limit": 50,
+        "min_id": 1,
+        "offset_date": None,
+        "reverse": True,
+    }
     assert len(posts) == 1
     assert posts[0].message_id == 3
     assert posts[0].posted_at.tzinfo is not None
@@ -126,5 +153,5 @@ async def test_telethon_source_maps_messages() -> None:
 async def test_telethon_flood_wait_is_translated() -> None:
     client = FakeClient([], flood=True)
     with pytest.raises(FloodWaitTooLongError) as caught:
-        _ = [p async for p in TelethonSource(client).iter_posts("a", 0, 5)]
+        _ = [p async for p in TelethonSource(client).iter_posts("a", 0, 5, NOW)]
     assert caught.value.seconds == 600

@@ -1,7 +1,8 @@
 """Telegram channel collector on Telethon (official MTProto API, a separate user account).
 
-Reads only public channels from app/collectors/channels.py, newest posts first, down to the
-last stored message id (or `since` on the first run). Never logs post texts.
+Reads only public channels from app/collectors/channels.py, oldest first from the last stored
+message id (or from `since` on the first run), at most N posts per channel per run: a long
+gap is caught up over several runs instead of being skipped. Never logs post texts.
 """
 
 import asyncio
@@ -31,7 +32,11 @@ class RawPost:
 class PostSource(Protocol):
     """What the collector needs from Telegram; Telethon in production, a fake in tests."""
 
-    def iter_posts(self, channel: str, min_id: int, limit: int) -> AsyncIterator[RawPost]: ...
+    def iter_posts(
+        self, channel: str, min_id: int, limit: int, since: datetime | None
+    ) -> AsyncIterator[RawPost]:
+        """Posts with id > min_id, oldest first; on a first run (since set) from that date."""
+        ...
 
 
 class FloodWaitTooLongError(Exception):
@@ -70,12 +75,15 @@ async def collect(
         if index and pause_seconds:
             await asyncio.sleep(pause_seconds)
         min_id = last_ids.get(channel, 0)
+        first_run = min_id == 0
         fetched = 0
         try:
-            async for post in source.iter_posts(channel, min_id, max_posts_per_channel):
+            async for post in source.iter_posts(
+                channel, min_id, max_posts_per_channel, since if first_run else None
+            ):
                 # The first run of a channel goes back only to `since`.
-                if min_id == 0 and post.posted_at < since:
-                    break
+                if first_run and post.posted_at < since:
+                    continue
                 if post.text.strip():
                     result.posts.append(post)
                     fetched += 1
@@ -99,9 +107,13 @@ class TelethonSource:
     def __init__(self, client: Any) -> None:
         self._client = client
 
-    async def iter_posts(self, channel: str, min_id: int, limit: int) -> AsyncIterator[RawPost]:
+    async def iter_posts(
+        self, channel: str, min_id: int, limit: int, since: datetime | None
+    ) -> AsyncIterator[RawPost]:
         try:
-            async for message in self._client.iter_messages(channel, limit=limit, min_id=min_id):
+            async for message in self._client.iter_messages(
+                channel, limit=limit, min_id=min_id, offset_date=since, reverse=True
+            ):
                 text = getattr(message, "message", None) or ""
                 if not text or message.date is None:
                     continue
