@@ -25,6 +25,8 @@ async def _on_startup(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(str(_settings.redis_url))
+    # arq waits 1 s by default; on Windows "localhost" tries IPv6 first and misses it.
+    redis_settings.conn_timeout = 10
     on_startup = _on_startup
     on_shutdown = shutdown
     functions: ClassVar[list[Any]] = [collect_telegram, process_posts, deactivate_vacancies]
