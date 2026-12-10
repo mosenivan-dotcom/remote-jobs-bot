@@ -187,3 +187,35 @@ class PostExtraction(BaseModel):
     @classmethod
     def _cap(cls, value: list[ExtractedVacancy]) -> list[ExtractedVacancy]:
         return value[:MAX_VACANCIES_PER_POST]
+
+
+MAX_REASON_CHARS = 300
+
+
+class RankedVacancy(BaseModel):
+    """Score of one vacancy from the list given to rank."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int = Field(ge=1, description="Number of the vacancy in the list.")
+    score: int = Field(ge=0, le=100, description="How well the vacancy fits the profile, 0-100.")
+    reason: str = Field(
+        min_length=1,
+        max_length=MAX_REASON_CHARS,
+        description="1-2 short lines in Russian addressed to the job seeker: why it fits or not.",
+    )
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _reason(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return " ".join(value.split())[:MAX_REASON_CHARS]
+        return value
+
+
+class RankResult(BaseModel):
+    """Answer of rank: one item per vacancy of the list."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[RankedVacancy] = Field(description="One item per vacancy, in any order.")

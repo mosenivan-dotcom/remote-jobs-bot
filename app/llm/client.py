@@ -174,12 +174,16 @@ class LLMClient:
 
 
 def build_llm_client(
-    settings: Settings, metrics: MetricsSink | None = None, model: str | None = None
+    settings: Settings,
+    metrics: MetricsSink | None = None,
+    model: str | None = None,
+    reasoning_effort: str | None = None,
 ) -> LLMClient:
     """Create the client for the provider chosen in the config.
 
     `model` overrides LLM_MODEL for a task with its own model (e.g. LLM_EXTRACT_MODEL),
-    which on Groq also means its own rate-limit quota.
+    which on Groq also means its own rate-limit quota. `reasoning_effort` overrides
+    LLM_REASONING_EFFORT for that model (values differ between model families).
     """
     provider: LLMProvider
     if settings.llm_provider == "groq":
@@ -189,7 +193,7 @@ def build_llm_client(
             api_key=settings.groq_api_key.get_secret_value(),
             base_url=settings.groq_base_url,
             timeout=settings.llm_timeout_seconds,
-            reasoning_effort=settings.llm_reasoning_effort or None,
+            reasoning_effort=reasoning_effort or settings.llm_reasoning_effort or None,
         )
     else:
         provider = FakeProvider()

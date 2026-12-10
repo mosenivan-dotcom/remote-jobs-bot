@@ -101,6 +101,23 @@ class Settings(BaseSettings):
     # Texts of skipped / non-vacancy posts are blanked after this many days (third-party data).
     post_retention_days: int = Field(default=7, gt=0)
 
+    # rank: own model and Groq quota (empty = LLM_MODEL), see docs/decisions.md.
+    # qwen3 takes reasoning effort "none" (instruct mode); gpt-oss takes low | medium | high.
+    llm_rank_model: str | None = "qwen/qwen3.8-27b"
+    llm_rank_reasoning_effort: str | None = "none"
+    # Candidates from full-text search, how many of them the LLM scores per search, per call.
+    search_candidates: int = Field(default=50, gt=0, le=200)
+    rank_per_search: int = Field(default=15, gt=0)
+    rank_batch_size: int = Field(default=10, gt=0, le=50)
+    # LLM wait per search; then the digest is built from full-text order (fits 15 s).
+    rank_timeout_seconds: float = Field(default=10.0, gt=0)
+    rank_daily_limit: int = Field(default=60, ge=0)
+    # Vacancies scored below this are never shown.
+    rank_min_score: int = Field(default=50, ge=0, le=100)
+    # Searches (including "Ещё 5") per user per window.
+    search_limit: int = Field(default=20, gt=0)
+    search_window_seconds: int = Field(default=3600, gt=0)
+
     @field_validator("collect_interval_minutes")
     @classmethod
     def _divides_hour(cls, value: int) -> int:
