@@ -1,0 +1,267 @@
+{
+  "task": "extract_vacancy",
+  "prompt_version": "v1",
+  "model": "openai/gpt-oss-20b",
+  "threshold": 0.8,
+  "date": "2026-12-10",
+  "metrics": {
+    "extraction": 0.875,
+    "remote_accuracy": 1.0,
+    "false_remote": 0.0,
+    "vacancies": 37,
+    "non_remote": 17
+  },
+  "cases": [
+    {
+      "case": "01_smm_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "02_python_remote_rf",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "03_hybrid_explicit",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "04_first_months_office",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "05_remote_with_trips",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "06_office_only",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "07_course_ad",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "08_resume_post",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "09_digest_mixed",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "10_remote_timezone",
+      "ok": false,
+      "failures": [
+        "#1 geo_restriction missing"
+      ],
+      "error": null
+    },
+    {
+      "case": "11_unclear_format",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "12_copywriter_project",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "13_planerki_office",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "14_support_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "15_prompt_injection",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "16_designer_remote_kz",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "17_giveaway",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "18_relocation",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "19_hr_remote_part",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "20_remote_optional_office",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "21_news_article",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "22_teacher_remote",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'Пятёрка'"
+      ],
+      "error": null
+    },
+    {
+      "case": "23_pay_to_work_scam",
+      "ok": false,
+      "failures": [
+        "no answer"
+      ],
+      "error": "groq status 400"
+    },
+    {
+      "case": "24_lead_remote_eu_only",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "25_hybrid_word_only",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "26_digest_all_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "27_remote_city_mentioned",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "28_business_trips",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "29_channel_promo",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "30_warehouse",
+      "ok": false,
+      "failures": [
+        "is_vacancy False != True",
+        "0 vacancies, expected 1"
+      ],
+      "error": null
+    },
+    {
+      "case": "31_remote_onboarding_trip",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'БьютиCRM'"
+      ],
+      "error": null
+    },
+    {
+      "case": "32_data_scientist_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "33_remote_in_hashtag_only",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "34_tester_remote_by",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "35_assistant_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "36_office_with_remote_friday",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "37_translator_remote",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "38_webinar_invite",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "39_remote_except_rf",
+      "ok": true,
+      "failures": [],
+      "error": null
+    },
+    {
+      "case": "40_online_word_office_job",
+      "ok": true,
+      "failures": [],
+      "error": null
+    }
+  ]
+}
