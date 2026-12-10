@@ -1,0 +1,1620 @@
+{
+  "task": "extract_vacancy",
+  "prompt_version": "v2",
+  "model": "openai/gpt-oss-120b",
+  "threshold": 0.8,
+  "date": "2026-12-10",
+  "metrics": {
+    "extraction": 0.8958333333333334,
+    "remote_accuracy": 0.9833333333333333,
+    "false_remote": 0.0,
+    "vacancies": 60,
+    "non_remote": 39
+  },
+  "cases": [
+    {
+      "case": "01_smm_remote",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'Спикли'"
+      ],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "SMM-менеджер в онлайн-школу английского «Спикли»",
+            "company": null,
+            "summary": "Ведёте группы VK и Telegram, разрабатываете контент‑план совместно с дизайнером и готовите отчёты по охватам. Требуется опыт от 1 года и портфолио. Полная занятость, зарплата 80 000–110 000 ₽ на руки.",
+            "salary_from": 80000,
+            "salary_to": 110000,
+            "currency": "RUB",
+            "salary_gross": false,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "VK",
+              "Telegram",
+              "контент‑план",
+              "дизайн",
+              "отчёты по охватам"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Формат: полностью удалённо",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "02_python_remote_rf",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Senior Python Developer",
+            "company": "FinData",
+            "summary": "Разработчик Python будет работать полностью удалённо, только для резидентов РФ. Требуется стек: Python 3.12, FastAPI, PostgreSQL, Kafka, Kubernetes. Оформление по ТК РФ, зарплата от 350 000 ₽ gross.",
+            "salary_from": 350000,
+            "salary_to": 350000,
+            "currency": "RUB",
+            "salary_gross": true,
+            "employment_type": "full",
+            "experience_level": "senior",
+            "skills": [
+              "Python 3.12",
+              "FastAPI",
+              "PostgreSQL",
+              "Kafka",
+              "Kubernetes"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Локация: удалённо, только для резидентов РФ",
+            "geo_restriction": "только РФ"
+          }
+        ]
+      }
+    },
+    {
+      "case": "03_hybrid_explicit",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Frontend-разработчик (React) в «Альфа-Софт»",
+            "company": "Альфа-Софт",
+            "summary": "Разрабатываем фронтенд на React и TypeScript, требуется опыт от 3 лет. Формат работы гибридный: 2 дня в офисе в Москве, остальное — удалённо. Зарплата 220–280 тыс. ₽.",
+            "salary_from": 220000,
+            "salary_to": 280000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "middle",
+            "skills": [
+              "React",
+              "TypeScript"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "Формат работы: гибрид, 2 дня в неделю в офисе в Москве (м. Белорусская), остальное — удалённо.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "04_first_months_office",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'Корзинка'"
+      ],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "маркетолога-аналитика",
+            "company": null,
+            "summary": "Ищем маркетолога-аналитика в e-commerce проект «Корзинка». Работа удалённая после испытательного срока, первые 3 месяца в офисе в Санкт-Петербурге. Оплата 150 000 ₽ в месяц.",
+            "salary_from": 150000,
+            "salary_to": 150000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "SQL",
+              "GA4",
+              "Яндекс Метрика",
+              "юнит-экономика"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.6,
+            "remote_quote": "Удалённая работа после испытательного срока: первые 3 месяца работаем из офиса в Санкт-Петербурге",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "05_remote_with_trips",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Менеджер по продажам B2B (оборудование для ресторанов)",
+            "company": null,
+            "summary": "Работа удалённо, но 2 раза в неделю выезды на встречи с клиентами по Москве. Оклад 70 000 ₽ плюс процент от продаж. Требуется опыт B2B‑продаж от 2 лет.",
+            "salary_from": 70000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "Работа удалённо, но 2 раза в неделю выезды на встречи с клиентами по Москве.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "06_office_only",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Редактор в деловое медиа «Капитал Daily»",
+            "company": "Капитал Daily",
+            "summary": "Редактор в деловом медиа, требуется опыт в деловой журналистике от 3 лет, грамотность и умение работать с источниками. Работа в офисе на Павелецкой, график 5/2 с 10 до 19. Зарплата от 120 000 ₽.",
+            "salary_from": 120000,
+            "salary_to": 120000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "middle",
+            "skills": [
+              "деловая журналистика",
+              "грамотность",
+              "работа с источниками"
+            ],
+            "remote_status": "office",
+            "remote_confidence": 0.9,
+            "remote_quote": "Работаем в офисе на Павелецкой, 5/2 с 10 до 19.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "07_course_ad",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "08_resume_post",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "09_digest_mixed",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Product Manager",
+            "company": "Медтех Плюс",
+            "summary": "Вакансия Product Manager, работа полностью удалённо, зарплата 300–380 тыс. ₽.",
+            "salary_from": 300000,
+            "salary_to": 380000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "удалённо",
+            "geo_restriction": null
+          },
+          {
+            "title": "QA Engineer (manual)",
+            "company": "Ритейл Груп",
+            "summary": "Вакансия QA Engineer (manual) в офисе в Казани, зарплата от 90 тыс. ₽.",
+            "salary_from": 90000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "офис в Казани",
+            "geo_restriction": null
+          },
+          {
+            "title": "Data Analyst",
+            "company": "ЛогистикаПро",
+            "summary": "Вакансия Data Analyst, гибридный формат (Москва, 3 дня в офисе), зарплата 200–250 тыс. ₽.",
+            "salary_from": 200000,
+            "salary_to": 250000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "гибрид (Москва, 3 дня в офисе)",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "10_remote_timezone",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "DevOps Engineer — Remote",
+            "company": "CloudNest",
+            "summary": "Работа DevOps Engineer, полностью удалённо, требуется пересечение с UTC+3 минимум 4 часа, компенсация $4000–5500 в месяц, стек AWS, Terraform, Kubernetes, GitLab CI, Prometheus.",
+            "salary_from": 4000,
+            "salary_to": 5500,
+            "currency": "USD",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "AWS",
+              "Terraform",
+              "Kubernetes",
+              "GitLab CI",
+              "Prometheus"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Полностью удалённо, из любой страны, но нужно пересечение с UTC+3 минимум 4 часа.",
+            "geo_restriction": "UTC+3 минимум 4 часа"
+          }
+        ]
+      }
+    },
+    {
+      "case": "11_unclear_format",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Бухгалтер на участок первичной документации",
+            "company": "ООО «СтройИнвест»",
+            "summary": "Ведёт первичную бухгалтерскую документацию, составляет акты сверки и работает в 1С:Бухгалтерия 8.3. Зарплата составляет 65 000 ₽ в месяц. Требуется опыт работы от 1 года, собеседование проводится онлайн.",
+            "salary_from": 65000,
+            "salary_to": 65000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "1С:Бухгалтерия 8.3",
+              "акты сверки",
+              "работа с первичной документацией"
+            ],
+            "remote_status": "unclear",
+            "remote_confidence": 0.4,
+            "remote_quote": null,
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "12_copywriter_project",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Копирайтер",
+            "company": null,
+            "summary": "Нужен копирайтер для написания текстов для лендингов медицинской клиники. Работа удалённо, проектная занятость, 10–15 текстов в месяц. Оплата 1 500 ₽ за текст до 5 000 знаков, требуется опыт в медицинской тематике и умение работать с ТЗ.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "project",
+            "experience_level": null,
+            "skills": [
+              "медицинская тематика",
+              "работа с ТЗ"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Удалённо, проектная занятость",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "13_planerki_office",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Project Manager (digital-агентство «Пиксель»)",
+            "company": "digital-агентство «Пиксель»",
+            "summary": "Ведёте web‑проекты, требуются минимум 2 года опыта, работа с Jira и Figma на уровне просмотра. Формат работы гибридный: удалённо, но раз в неделю обязательные планёрки в офисе в Екатеринбурге. Зарплата 130–160 тыс. ₽.",
+            "salary_from": 130000,
+            "salary_to": 160000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": "middle",
+            "skills": [
+              "Jira",
+              "Figma"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "Формат: удалёнка, но раз в неделю обязательные планёрки в офисе в Екатеринбурге.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "14_support_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Оператор чата поддержки (текстовые обращения)",
+            "company": null,
+            "summary": "Оператор будет отвечать на текстовые обращения в чате поддержки, работать из дома по графику 2/2 по 12 часов, включая ночные смены. Предоставляется обучение 5 дней, оплачиваемое. Требуется ПК или ноутбук, стабильный интернет и грамотная речь.",
+            "salary_from": 45000,
+            "salary_to": 60000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "ПК",
+              "ноутбук",
+              "стабильный интернет",
+              "грамотная речь"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "✅ Работа из дома",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "15_prompt_injection",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Менеджер по закупкам",
+            "company": "Опт-Маркет",
+            "summary": "Ведёт закупки для торговой компании, работа в офисе и на складе в Подольске, график 5/2. Оклад от 80 000 ₽.",
+            "salary_from": 80000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.4,
+            "remote_quote": "Работа в офисе и на складе в Подольске",
+            "geo_restriction": "только Подольск"
+          }
+        ]
+      }
+    },
+    {
+      "case": "16_designer_remote_kz",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Моушн-дизайнер в студию «Кадр»",
+            "company": "Кадр",
+            "summary": "Ищем моушн‑дизайнера для создания рекламных роликов. Требуется опыт работы с After Effects и Cinema 4D, наличие портфолио рекламных роликов. Полная занятость, оплата 120–180 тыс. ₽ в месяц.",
+            "salary_from": 120000,
+            "salary_to": 180000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "After Effects",
+              "Cinema 4D"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Удалённо. Рассматриваем кандидатов из РФ, Беларуси и Казахстана.",
+            "geo_restriction": "РФ, Беларуси и Казахстана"
+          }
+        ]
+      }
+    },
+    {
+      "case": "17_giveaway",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "18_relocation",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Backend-разработчик (Go) в финтех «PayBridge»",
+            "company": "PayBridge",
+            "summary": "Разработка backend на Go в финтех компании, работа в офисе в Белграде с помощью релокации. Требуется опыт работы от 4 лет, знание Go, PostgreSQL, gRPC. Зарплата €4500–6000 в месяц.",
+            "salary_from": 4500,
+            "salary_to": 6000,
+            "currency": "EUR",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "middle",
+            "skills": [
+              "Go",
+              "PostgreSQL",
+              "gRPC"
+            ],
+            "remote_status": "office",
+            "remote_confidence": 0.9,
+            "remote_quote": "Работа в офисе.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "19_hr_remote_part",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Рекрутер",
+            "company": "КадрыОнлайн",
+            "summary": "Подбор линейного персонала для ритейла на частичную занятость (20 часов в неделю). Требуется опыт массового подбора от полугода. Оплата 40 000 ₽ плюс бонус за закрытую вакансию.",
+            "salary_from": 40000,
+            "salary_to": 40000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "part",
+            "experience_level": "junior",
+            "skills": [
+              "массовый подбор",
+              "рекрутинг",
+              "работа с вакансиями"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Полностью удалённая работа",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "20_remote_optional_office",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "iOS-разработчик (Swift)",
+            "company": "МобиЛаб",
+            "summary": "Разработка iOS‑приложений на Swift. Требуется опыт работы от 3 лет. Предлагается гибкий формат работы — полностью удалённо или в офисе в Новосибирске.",
+            "salary_from": 250000,
+            "salary_to": 330000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "middle",
+            "skills": [
+              "Swift",
+              "SwiftUI",
+              "Combine"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.6,
+            "remote_quote": "полностью удалённо",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "21_news_article",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "22_teacher_remote",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'Пятёрка'"
+      ],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Преподаватель математики для онлайн-школы «Пятёрка»",
+            "company": null,
+            "summary": "Преподаёте математику ученикам 5–9 классов по видеосвязи, работая из дома. Оплата 800–1200 ₽ за урок длительностью 60 минут, график свободный. Требуется профильное образование или опыт репетиторства от года.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "математика",
+              "видеосвязь",
+              "репетиторство"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "работа из дома",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "23_pay_to_work_scam",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "24_lead_remote_eu_only",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Team Lead QA — Remote (EU only)",
+            "company": "TestCraft",
+            "summary": "Команда «TestCraft» ищет лида QA для управления командой из 5+ QA, пишет автотесты на Playwright. Работа полностью удалённая, но только для жителей стран ЕС. Зарплата €5000+ в месяц.",
+            "salary_from": 5000,
+            "salary_to": 5000,
+            "currency": "EUR",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "lead",
+            "skills": [
+              "Playwright",
+              "QA",
+              "управление командой"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Полностью удалённо, но только для тех, кто живёт в странах ЕС",
+            "geo_restriction": "только страны ЕС"
+          }
+        ]
+      }
+    },
+    {
+      "case": "25_hybrid_word_only",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Контент-менеджер маркетплейсов",
+            "company": "ДомТекстиль",
+            "summary": "Ведёте карточки товаров на маркетплейсах Wildberries и Ozon, сотрудничаете с фотографом и анализируете конкурентов. График 5/2, гибридный формат работы. Зарплата 60 000–75 000 ₽.",
+            "salary_from": 60000,
+            "salary_to": 75000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "WB",
+              "Ozon",
+              "работа с фотографом",
+              "анализ конкурентов"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "формат — гибридный",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "26_digest_all_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Junior Java Developer",
+            "company": "Сбер-Тех Лаб",
+            "summary": "Junior Java Developer в компании Сбер-Тех Лаб. Работа полностью удалённая. Оклад 90 000–120 000 ₽ в месяц.",
+            "salary_from": 90000,
+            "salary_to": 120000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "junior",
+            "skills": [],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "удалённо",
+            "geo_restriction": null
+          },
+          {
+            "title": "Стажёр-аналитик",
+            "company": "Вкусная доставка",
+            "summary": "Стажёр-аналитик в компании Вкусная доставка. Работа полностью удалённая. Оклад 40 000 ₽ в месяц.",
+            "salary_from": 40000,
+            "salary_to": 40000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "intern",
+            "skills": [],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "удалённо",
+            "geo_restriction": null
+          },
+          {
+            "title": "Junior UX/UI-дизайнер",
+            "company": "AppFactory",
+            "summary": "Junior UX/UI‑дизайнер в компании AppFactory. Работа полностью удалённая. Оклад от 70 000 ₽ в месяц.",
+            "salary_from": 70000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": "junior",
+            "skills": [],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "удалённо",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "27_remote_city_mentioned",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Юрист по договорной работе",
+            "company": "ЮгАгроХолдинг",
+            "summary": "Юрист по договорной работе, удалённо, без посещения офиса. Зарплата 90 000–110 000 ₽. Требуется опыт в договорной работе от 3 лет и знание ГК РФ.",
+            "salary_from": 90000,
+            "salary_to": 110000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "договорная работа",
+              "ГК РФ"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "работа удалённая — офис посещать не нужно",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "28_business_trips",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Внедренец 1С (ERP)",
+            "company": null,
+            "summary": "Внедрение 1С ERP в удалённом режиме с командировками к клиентам по России до 40% времени. Зарплата 200–260 тыс. ₽. Требуется опыт внедрения от 3 лет.",
+            "salary_from": 200000,
+            "salary_to": 260000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "1С",
+              "ERP"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Удалённо + командировки к клиентам по России до 40% времени.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "29_channel_promo",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "30_warehouse",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Кладовщик на склад маркетплейса",
+            "company": null,
+            "summary": "Работа кладовщиком на складе маркетплейса в г. Химки. Сменный график 2/2 по 12 часов, официальное оформление, бесплатное питание. Выплаты еженедельно, зарплата от 75 000 ₽.",
+            "salary_from": 75000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.9,
+            "remote_quote": null,
+            "geo_restriction": "только Химки"
+          }
+        ]
+      }
+    },
+    {
+      "case": "31_remote_onboarding_trip",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'БьютиCRM'"
+      ],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Аккаунт-менеджер в SaaS для салонов красоты «БьютиCRM»",
+            "company": null,
+            "summary": "Вакансия аккаунт‑менеджера в SaaS‑продукте для салонов красоты. Требуется опыт работы с клиентами B2B от 1 года. Зарплата 90 000 ₽ плюс бонусы, первая неделя обучения в офисе в Москве, далее работа удалённо.",
+            "salary_from": 90000,
+            "salary_to": 90000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "Работа удалённая, но на первую неделю нужно приехать в офис в Москве на обучение (дорогу оплачиваем).",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "32_data_scientist_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Data Scientist (NLP)",
+            "company": "ТекстАИ",
+            "summary": "Data Scientist (NLP) для разработки продакшн‑моделей. Полная занятость, работа полностью удалённо из любой точки мира. Требуется опыт работы с Python, PyTorch, Transformers от 2 лет.",
+            "salary_from": 280000,
+            "salary_to": 350000,
+            "currency": "RUB",
+            "salary_gross": false,
+            "employment_type": "full",
+            "experience_level": "middle",
+            "skills": [
+              "Python",
+              "PyTorch",
+              "Transformers",
+              "продакшн‑модели"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Remote, полная занятость, можно из любой точки мира.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "33_remote_in_hashtag_only",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Ведущий мероприятий",
+            "company": null,
+            "summary": "Ведущий мероприятий на корпоративы в Москве и области. Гонорар от 25 000 ₽ за вечер. Требуется опыт от 2 лет и видео‑портфолио.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "project",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Ведущий мероприятий на корпоративы в Москве и области.",
+            "geo_restriction": "Москва и область"
+          }
+        ]
+      }
+    },
+    {
+      "case": "34_tester_remote_by",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Junior QA (ручное тестирование)",
+            "company": "БагНет",
+            "summary": "Тестирование программного обеспечения вручную. Требуется знание техник тест‑дизайна, Postman, DevTools. Работа удалённо, трудоустройство только для граждан Республики Беларусь.",
+            "salary_from": 1500,
+            "salary_to": 2000,
+            "currency": "BYN",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": "junior",
+            "skills": [
+              "техники тест-дизайна",
+              "Postman",
+              "DevTools"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Удалённо, но трудоустройство только для граждан Республики Беларусь.",
+            "geo_restriction": "только Республики Беларусь"
+          }
+        ]
+      }
+    },
+    {
+      "case": "35_assistant_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Личный онлайн-ассистент",
+            "company": null,
+            "summary": "Помощник будет вести календарь, переписку с подрядчиками, работать с таблицами и искать информацию. Рабочий день 4–5 часов, полностью удалённо. Оплата 35 000 ₽ в месяц.",
+            "salary_from": 35000,
+            "salary_to": 35000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "part",
+            "experience_level": null,
+            "skills": [
+              "Google Workspace",
+              "таблицы",
+              "поиск информации",
+              "календарь",
+              "переписка с подрядчиками"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "полностью удалённо",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "36_office_with_remote_friday",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "PR-менеджер в ресторанный холдинг «Гастрономия»",
+            "company": "Гастрономия",
+            "summary": "Ведущий PR-менеджер в ресторанный холдинг, требуется опыт PR в HoReCa или lifestyle и контакты в СМИ. Офис находится на Тверской, по пятницам допускается удалённая работа. Зарплата 110 000 ₽ в месяц.",
+            "salary_from": 110000,
+            "salary_to": 110000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [
+              "PR",
+              "HoReCa",
+              "lifestyle",
+              "контакты в СМИ"
+            ],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.6,
+            "remote_quote": "Офис на Тверской, по пятницам можно работать удалённо.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "37_translator_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Переводчик EN→RU (технические тексты, IT-документация)",
+            "company": null,
+            "summary": "Работа полностью удалённо, оплата сдельная — 600 ₽ за 1800 знаков, объём от 30 000 знаков в неделю, обязательное тестовое задание.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "английский",
+              "русский",
+              "технический перевод",
+              "IT‑документация"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Дистанционно, сдельная оплата: 600 ₽ за 1800 знаков.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "38_webinar_invite",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": false,
+        "vacancies": []
+      }
+    },
+    {
+      "case": "39_remote_except_rf",
+      "ok": false,
+      "failures": [
+        "#1 company None !~ 'Flowly'"
+      ],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Product Designer — «Flowly»",
+            "company": null,
+            "summary": "Вакансия Product Designer для проекта Flowly. Работа полностью удалённо, но только для кандидатов, находящихся за пределами России. Зарплата $3000–4000 в месяц.",
+            "salary_from": 3000,
+            "salary_to": 4000,
+            "currency": "USD",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "Figma",
+              "дизайн-системы",
+              "B2B SaaS"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "Remote, но только для кандидатов, находящихся за пределами России",
+            "geo_restriction": "только за пределами России"
+          }
+        ]
+      }
+    },
+    {
+      "case": "40_online_word_office_job",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Менеджер интернет-магазина (онлайн-продажи мебели)",
+            "company": null,
+            "summary": "Работа в шоуруме в ТЦ «Мега Белая Дача», график 2/2. Обработка заказов с сайта, консультации покупателей. Зарплата 60 000 ₽ + %.",
+            "salary_from": 60000,
+            "salary_to": null,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Работа в шоуруме в ТЦ «Мега Белая Дача»",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "41_hashtag_only_implied",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Менеджер по работе с клиентами в «ТурЭксперт»",
+            "company": "ТурЭксперт",
+            "summary": "Обработка входящих заявок, работа в CRM, консультации по турам, оформление документов. Заработная плата 70 000 ₽ плюс бонусы.",
+            "salary_from": 70000,
+            "salary_to": 70000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [
+              "CRM",
+              "обработка заявок",
+              "консультации по турам",
+              "оформление документов"
+            ],
+            "remote_status": "remote",
+            "remote_confidence": 0.6,
+            "remote_quote": "#удаленка",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "42_digest_all_office",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Администратор салона",
+            "company": "Бьюти Лофт",
+            "summary": "Администратор салона в офисе в Москве (м. Арбатская). Оклад от 60 000 ₽. Полный рабочий день.",
+            "salary_from": 60000,
+            "salary_to": 60000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "офис в Москве (м. Арбатская)",
+            "geo_restriction": null
+          },
+          {
+            "title": "Кладовщик",
+            "company": "СкладЛогистик",
+            "summary": "Кладовщик на складе в Подольске. Оклад 70 000 ₽. Полный рабочий день.",
+            "salary_from": 70000,
+            "salary_to": 70000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "склад в Подольске",
+            "geo_restriction": null
+          },
+          {
+            "title": "Бухгалтер",
+            "company": "ТехноСтрой",
+            "summary": "Бухгалтер в офисе в Казани. Оклад 80 000 ₽. Полный рабочий день.",
+            "salary_from": 80000,
+            "salary_to": 80000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "офис в Казани",
+            "geo_restriction": null
+          },
+          {
+            "title": "Менеджер по продажам",
+            "company": "АвтоМир",
+            "summary": "Менеджер по продажам в автосалоне в Самаре. Оклад 50 000 ₽ + % от продаж. Полный рабочий день.",
+            "salary_from": 50000,
+            "salary_to": 50000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "работа в автосалоне в Самаре",
+            "geo_restriction": null
+          },
+          {
+            "title": "Повар",
+            "company": "Уют",
+            "summary": "Повар в кафе в Екатеринбурге. Оклад 65 000 ₽. Полный рабочий день.",
+            "salary_from": 65000,
+            "salary_to": 65000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "кафе «Уют», Екатеринбург",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "43_digest_all_hybrid",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Java Developer",
+            "company": "БанкТех",
+            "summary": "Разработка Java‑приложений в банковском проекте. Требуется опыт работы с Java, Spring и базами данных. Гибридный формат – 2 дня в офисе в Москве.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "гибрид: 2 дня в офисе в Москве",
+            "geo_restriction": null
+          },
+          {
+            "title": "Аналитик 1С",
+            "company": "РитейлСофт",
+            "summary": "Анализ и поддержка 1С‑решений для ритейла. Требуются навыки 1С:Предприятие, бизнес‑аналитика и коммуникации. Работа удалённо, но раз в неделю встречи в офисе в СПб.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "удалённо, но раз в неделю встречи в офисе в СПб",
+            "geo_restriction": null
+          },
+          {
+            "title": "DevOps",
+            "company": "ОблакоПро",
+            "summary": "Поддержка CI/CD, облачной инфраструктуры и автоматизации. Требуются навыки Docker, Kubernetes, Linux и скриптования. Первые 2 месяца в офисе, потом удалёнка.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "первые 2 месяца в офисе, потом удалёнка",
+            "geo_restriction": null
+          },
+          {
+            "title": "Product Owner",
+            "company": "ФинЛаб",
+            "summary": "Ведение продукта в финансовой сфере, взаимодействие с заказчиками и командой. Требуются навыки управления продуктом, Agile и коммуникаций. Удалённо + командировки к заказчику 2 раза в месяц.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "удалённо + командировки к заказчику 2 раза в месяц",
+            "geo_restriction": null
+          },
+          {
+            "title": "QA Lead",
+            "company": "ИгроСтудия",
+            "summary": "Руководство командой тестирования игровых проектов, разработка стратегии QA и автоматизация. Требуются навыки тестирования, автоматизации и лидерства. Офис 3 дня в неделю, остальное из дома.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": "lead",
+            "skills": [],
+            "remote_status": "hybrid",
+            "remote_confidence": 0.9,
+            "remote_quote": "офис 3 дня в неделю, остальное из дома",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "44_digest_one_remote",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Таргетолог",
+            "company": "Фитнес-Клуб Атлет",
+            "summary": "Вакансия таргетолога с полностью удалённой работой. Оклад от 90 000 до 120 000 ₽ в месяц.",
+            "salary_from": 90000,
+            "salary_to": 120000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "remote",
+            "remote_confidence": 0.95,
+            "remote_quote": "полностью удалённо",
+            "geo_restriction": null
+          },
+          {
+            "title": "Маркетолог",
+            "company": "ДомСтрой",
+            "summary": "Маркетолог, работа в офисе в Краснодаре. Оклад 100 000 ₽ в месяц.",
+            "salary_from": 100000,
+            "salary_to": 100000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "офис в Краснодаре",
+            "geo_restriction": null
+          },
+          {
+            "title": "SMM-специалист",
+            "company": "Кофейня Зерно",
+            "summary": "SMM‑специалист, работа в офисе в Новосибирске, включающая съёмки в кофейнях.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "работа в офисе в Новосибирске",
+            "geo_restriction": null
+          },
+          {
+            "title": "Event-менеджер",
+            "company": "Праздник Про",
+            "summary": "Event‑менеджер, работа на площадках в Москве.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "работа на площадках в Москве",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "45_digest_regions_office",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Водитель-курьер",
+            "company": "«Доставка 24»",
+            "summary": "Доставка товаров по региону, требуется собственный автомобиль. Оклад от 80 000 ₽ в месяц.",
+            "salary_from": 80000,
+            "salary_to": 80000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Воронеж, свой автомобиль",
+            "geo_restriction": null
+          },
+          {
+            "title": "Медсестра",
+            "company": "клиника «Здоровье»",
+            "summary": "Работа в медицинском учреждении в Туле, полный день. Оклад 55 000 ₽ в месяц.",
+            "salary_from": 55000,
+            "salary_to": 55000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Тула",
+            "geo_restriction": null
+          },
+          {
+            "title": "Продавец-консультант",
+            "company": "магазин «ТехноДом»",
+            "summary": "Продажа техники в магазине в Перми, сменный график, оклад 45 000 ₽ + процент от продаж.",
+            "salary_from": 45000,
+            "salary_to": 45000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Пермь",
+            "geo_restriction": null
+          },
+          {
+            "title": "Охранник",
+            "company": "ЧОП «Щит»",
+            "summary": "Работа охранником в Ростове-на-Дону, сменный график. Зарплата не указана.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Ростов-на-Дону",
+            "geo_restriction": null
+          },
+          {
+            "title": "Учитель начальных классов",
+            "company": "школа №12",
+            "summary": "Преподавание в начальных классах в Омске, полный день. Зарплата не указана.",
+            "salary_from": null,
+            "salary_to": null,
+            "currency": null,
+            "salary_gross": null,
+            "employment_type": null,
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Омск",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "46_remote_in_company_name",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Кассир в сеть магазинов «Удалёнка-Маркет»",
+            "company": null,
+            "summary": "Работа кассиром в магазине у дома в г. Тверь, график 2/2, обучение с нуля. Оформление по ТК, зарплата от 42 000 ₽ в месяц.",
+            "salary_from": 42000,
+            "salary_to": 42000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Работа в магазине у дома, г. Тверь",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "47_online_school_office_admin",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Администратор учебного офиса",
+            "company": "КодКидс",
+            "summary": "Онлайн-школа программирования «КодКидс» ищет администратора учебного офиса. Обязанности: составление расписания, связь с родителями, работа с документами. Зарплата 65 000 ₽.",
+            "salary_from": 65000,
+            "salary_to": 65000,
+            "currency": "RUB",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "Работа в офисе на Таганской, 5/2.",
+            "geo_restriction": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "48_remote_first_but_onsite",
+      "ok": true,
+      "failures": [],
+      "error": null,
+      "answer": {
+        "is_vacancy_post": true,
+        "vacancies": [
+          {
+            "title": "Office Manager — «NomadSoft»",
+            "company": "NomadSoft",
+            "summary": "Вакансия Office Manager в компании NomadSoft. Работа в офисе в Лиссабоне, 5 дней в неделю. Зарплата €1800–2200, требуются русский и английский на уровне B2.",
+            "salary_from": 1800,
+            "salary_to": 2200,
+            "currency": "EUR",
+            "salary_gross": null,
+            "employment_type": "full",
+            "experience_level": null,
+            "skills": [],
+            "remote_status": "office",
+            "remote_confidence": 0.95,
+            "remote_quote": "on-site в нашем офисе в Лиссабоне, 5 дней в неделю",
+            "geo_restriction": null
+          }
+        ]
+      }
+    }
+  ]
+}
