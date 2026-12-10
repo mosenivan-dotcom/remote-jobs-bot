@@ -30,7 +30,7 @@ PARSED = json.dumps(
     ensure_ascii=False,
 )
 # Tables that hold no user data and therefore need no users.id reference.
-TABLES_WITHOUT_USER_DATA: set[str] = set()
+TABLES_WITHOUT_USER_DATA: set[str] = {"channel_posts", "vacancies", "collector_runs"}
 
 
 def make_service(
@@ -184,6 +184,8 @@ async def test_delete_me_clears_every_table(
 
     async with session_factory() as session:
         for table in Base.metadata.sorted_tables:
+            if table.name in TABLES_WITHOUT_USER_DATA:
+                continue
             column = "id" if table.name == "users" else "user_id"
             query = f'SELECT count(*) FROM "{table.name}" WHERE {column} = :uid'  # noqa: S608
             leftovers = await session.execute(text(query), {"uid": uid})
