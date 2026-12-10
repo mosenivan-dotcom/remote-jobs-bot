@@ -40,6 +40,6 @@ make up · make test · make lint · make migrate · make run-bot · make run-wo
 - `make up` / `make down` — PostgreSQL 16 и Redis 7 в Docker (`docker compose`).
 - `make lint` — ruff check, ruff format --check, mypy. `make fmt` — автоформат.
 - `make test` — pytest (без сети). `make migrate` — `alembic upgrade head`.
-- `make run-bot`, `make run-workers`, `make evals` — появятся на этапах 1–2.
+- `make run-bot` — бот; `make run-workers` — расписание arq (сбор каналов, extract_vacancy, деактивация); `make collect` / `make process` / `make vacancies` — разовый запуск и счётчик вакансий; `make tg-login` — разовый вход аккаунта сборщика (владелец сам вводит телефон и код); `make evals` — все evals, одна задача — `uv run python -m evals.run extract_vacancy`.
 - Зависимости: `uv sync`; новая зависимость — `uv add <pkg>` (lock-файл коммитим).
 - Рецепты Makefile — простые команды: они идут и через cmd (Windows), и через sh (CI). Детали окружения — docs/decisions.md.

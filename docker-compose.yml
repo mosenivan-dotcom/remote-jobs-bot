@@ -36,7 +36,7 @@ services:
   bot:
     profiles: ["app"]
     build: .
-    command: ["python", "-m", "app.bot"]  # entry point appears in stage 1
+    command: ["python", "-m", "app.bot"]
     env_file:
       - path: .env
         required: false
@@ -50,7 +50,9 @@ services:
   workers:
     profiles: ["app"]
     build: .
-    command: ["arq", "app.workers.WorkerSettings"]  # WorkerSettings appears in stage 2
+    command: ["arq", "app.workers.WorkerSettings"]
+    volumes:
+      - ./.secrets:/app/.secrets  # Telegram session from `make tg-login`
     env_file:
       - path: .env
         required: false

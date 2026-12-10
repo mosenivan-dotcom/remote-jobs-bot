@@ -1,0 +1,129 @@
+"""Channel posts, vacancies and collector runs."""
+
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import ColumnElement, and_, func, literal_column, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import ChannelPost, CollectorRun, LLMCall, Vacancy
+
+
+def showable_clause(threshold: float) -> ColumnElement[bool]:
+    """SQL twin of app.core.vacancies.is_showable: active, remote, confident enough."""
+    return and_(
+        Vacancy.is_active.is_(True),
+        Vacancy.remote_status == "remote",
+        Vacancy.remote_confidence >= threshold,
+    )
+
+
+async def last_message_ids(session: AsyncSession, channels: Sequence[str]) -> dict[str, int]:
+    """Newest stored message id per channel: the cursor of the next collection."""
+    rows = await session.execute(
+        select(ChannelPost.channel, func.max(ChannelPost.message_id))
+        .where(ChannelPost.channel.in_(channels))
+        .group_by(ChannelPost.channel)
+    )
+    return {channel: int(message_id) for channel, message_id in rows.all()}
+
+
+async def add_posts(session: AsyncSession, posts: Sequence[dict[str, Any]]) -> int:
+    """Insert posts, skipping ones already stored; return how many are new."""
+    if not posts:
+        return 0
+    statement = (
+        insert(ChannelPost)
+        .values(list(posts))
+        .on_conflict_do_nothing(index_elements=["channel", "message_id"])
+        .returning(ChannelPost.id)
+    )
+    return len((await session.execute(statement)).all())
+
+
+async def pending_posts(session: AsyncSession, limit: int) -> list[ChannelPost]:
+    """Oldest-first queue of posts waiting for the pre-filter and the LLM."""
+    result = await session.execute(
+        select(ChannelPost)
+        .where(ChannelPost.status == "pending")
+        .order_by(ChannelPost.posted_at, ChannelPost.id)
+        .limit(limit)
+    )
+    return list(result.scalars())
+
+
+async def set_post_status(
+    session: AsyncSession,
+    post_id: int,
+    status: str,
+    *,
+    now: datetime,
+    skip_reason: str | None = None,
+    extractor_version: str | None = None,
+    count_attempt: bool = False,
+) -> None:
+    values: dict[str, Any] = {
+        "status": status,
+        "skip_reason": skip_reason,
+        "extractor_version": extractor_version,
+        "processed_at": now,
+    }
+    if count_attempt:
+        values["attempts"] = ChannelPost.attempts + 1
+    await session.execute(update(ChannelPost).where(ChannelPost.id == post_id).values(**values))
+
+
+async def upsert_vacancy(session: AsyncSession, data: dict[str, Any]) -> bool:
+    """Insert or refresh a vacancy by (source, source_id); return True if it is new."""
+    insert_stmt = insert(Vacancy).values(**data)
+    refreshed: dict[str, Any] = {
+        key: insert_stmt.excluded[key]
+        for key in data
+        if key not in {"source", "source_id", "collected_at"}
+    }
+    refreshed["updated_at"] = func.now()
+    # xmax = 0 marks a row created by this statement, not updated by ON CONFLICT.
+    statement: Any = insert_stmt.on_conflict_do_update(
+        index_elements=["source", "source_id"], set_=refreshed
+    ).returning(literal_column("xmax = 0"))
+    return bool((await session.execute(statement)).scalar_one())
+
+
+async def deactivate_stale(session: AsyncSession, now: datetime, ttl_days: int) -> int:
+    """Vacancies older than ttl_days (by publication, else collection) are hidden for good."""
+    cutoff = now - timedelta(days=ttl_days)
+    result = await session.execute(
+        update(Vacancy)
+        .where(
+            Vacancy.is_active.is_(True),
+            func.coalesce(Vacancy.published_at, Vacancy.collected_at) < cutoff,
+        )
+        .values(is_active=False)
+        .returning(Vacancy.id)
+    )
+    return len(result.all())
+
+
+async def count_llm_calls_since(session: AsyncSession, task: str, since: datetime) -> int:
+    result = await session.execute(
+        select(func.count())
+        .select_from(LLMCall)
+        .where(LLMCall.task == task, LLMCall.created_at >= since)
+    )
+    return int(result.scalar_one())
+
+
+async def count_vacancies(session: AsyncSession, threshold: float | None = None) -> int:
+    query = select(func.count()).select_from(Vacancy)
+    if threshold is not None:
+        query = query.where(showable_clause(threshold))
+    return int((await session.execute(query)).scalar_one())
+
+
+async def start_run(session: AsyncSession, source: str, now: datetime) -> CollectorRun:
+    run = CollectorRun(source=source, started_at=now, ok=False, fetched=0, new=0, errors=0)
+    session.add(run)
+    await session.flush()
+    return run
