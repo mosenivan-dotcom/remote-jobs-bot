@@ -1,0 +1,362 @@
+{
+  "task": "rank",
+  "prompt_version": "v1",
+  "model": "openai/gpt-oss-120b",
+  "min_score": 50,
+  "date": "2026-12-10",
+  "metrics": {
+    "precision_at_5": 1.0,
+    "worst_precision": 1.0,
+    "missed": 0,
+    "false_shown": 0,
+    "bad_reasons": 0,
+    "unscored": 0
+  },
+  "cases": [
+    {
+      "case": "01_python_backend",
+      "precision": 1.0,
+      "missed": 0,
+      "false_shown": 0,
+      "error": null,
+      "scores": [
+        {
+          "title": "Frontend-разработчик (React)",
+          "relevant": false,
+          "score": 10,
+          "reason": "Вы хотите backend на Python, а эта вакансия требует React и TypeScript, поэтому не подходит."
+        },
+        {
+          "title": "Middle Backend-разработчик (Python)",
+          "relevant": true,
+          "score": 80,
+          "reason": "Соответствует желаемой роли backend‑разработчика на Python/Django, уровень middle, зарплата выше минимума, лишь RabbitMQ отсутствует в навыках."
+        },
+        {
+          "title": "Head of Engineering",
+          "relevant": false,
+          "score": 40,
+          "reason": "Требуется уровень lead и управленческие навыки, а у вас middle‑уровень без опыта руководства."
+        },
+        {
+          "title": "Python-разработчик (Django)",
+          "relevant": true,
+          "score": 85,
+          "reason": "Идеально подходит: Python, Django, PostgreSQL, уровень middle, зарплата выше минимума, небольшие дополнительные требования (Celery)."
+        },
+        {
+          "title": "Backend Developer (FastAPI)",
+          "relevant": true,
+          "score": 85,
+          "reason": "Подходит: Python, FastAPI, Docker, PostgreSQL, middle, зарплата удовлетворяет минимум, лишь Kubernetes не указан в навыках."
+        },
+        {
+          "title": "Python-разработчик (проектная занятость)",
+          "relevant": true,
+          "score": 70,
+          "reason": "Соответствует навыкам Python, FastAPI, PostgreSQL, middle, но тип занятости проектный, а вы ищете постоянную работу."
+        },
+        {
+          "title": "Python-разработчик",
+          "relevant": false,
+          "score": 5,
+          "reason": "Уровень junior и зарплата значительно ниже вашего минимума, не соответствует требованиям."
+        },
+        {
+          "title": "Стажёр Python",
+          "relevant": false,
+          "score": 5,
+          "reason": "Стажёрская позиция, уровень intern и зарплата далеко ниже желаемой."
+        },
+        {
+          "title": "QA Automation Engineer (Python)",
+          "relevant": false,
+          "score": 30,
+          "reason": "Работа в QA, хотя используется Python, роль отличается от желаемой backend‑разработки."
+        },
+        {
+          "title": "Python Developer",
+          "relevant": true,
+          "score": 75,
+          "reason": "Подходит по навыкам Python, Redis, PostgreSQL, middle, но используется aiohttp вместо Django/FastAPI и зарплата не указана."
+        }
+      ]
+    },
+    {
+      "case": "02_chief_accountant",
+      "precision": 1.0,
+      "missed": 0,
+      "false_shown": 0,
+      "error": null,
+      "scores": [
+        {
+          "title": "Главный бухгалтер",
+          "relevant": true,
+          "score": 90,
+          "reason": "Соответствует желаемой роли Главный бухгалтер, senior, зарплата выше минимума, требуемые 1С и НДС присутствуют."
+        },
+        {
+          "title": "Ведущий бухгалтер",
+          "relevant": true,
+          "score": 75,
+          "reason": "Ведущий бухгалтер, senior, но не хватает 1С:Бухгалтерия и НДС, остальные навыки совпадают."
+        },
+        {
+          "title": "IFRS Accountant",
+          "relevant": false,
+          "score": 20,
+          "reason": "Требуется IFRS, SAP и английский C1, не соответствует желаемой бухгалтерской роли и навыкам."
+        },
+        {
+          "title": "Главный бухгалтер на аутсорсинг",
+          "relevant": true,
+          "score": 85,
+          "reason": "Главный бухгалтер, senior, зарплата выше минимума, навыки 1С, УСН, ОСНО подходят, небольшое отсутствие НДС."
+        },
+        {
+          "title": "Кассир-операционист",
+          "relevant": false,
+          "score": 5,
+          "reason": "Кассир‑операционист, junior, совсем не соответствует желаемой бухгалтерской позиции."
+        },
+        {
+          "title": "Бухгалтер по участку НДС",
+          "relevant": true,
+          "score": 60,
+          "reason": "Бухгалтер по участку НДС, middle (уровень ниже senior), но навыки совпадают и зарплата подходит."
+        },
+        {
+          "title": "Менеджер по продажам бухгалтерских услуг",
+          "relevant": false,
+          "score": 10,
+          "reason": "Менеджер по продажам, не бухгалтерская роль, навыки продаж, а не учёт."
+        },
+        {
+          "title": "Главный бухгалтер (частичная занятость)",
+          "relevant": true,
+          "score": 50,
+          "reason": "Главный бухгалтер, senior, но частичная занятость и неизвестная зарплата делают предложение менее привлекательным."
+        },
+        {
+          "title": "Финансовый аналитик",
+          "relevant": false,
+          "score": 15,
+          "reason": "Финансовый аналитик, не соответствует желаемой бухгалтерской роли, другие навыки."
+        },
+        {
+          "title": "Помощник бухгалтера",
+          "relevant": false,
+          "score": 5,
+          "reason": "Помощник бухгалтера, уровень intern, слишком низко для senior с 11 лет опытом."
+        }
+      ]
+    },
+    {
+      "case": "03_smm",
+      "precision": 1.0,
+      "missed": 0,
+      "false_shown": 0,
+      "error": null,
+      "scores": [
+        {
+          "title": "Performance-маркетолог (Яндекс Директ)",
+          "relevant": false,
+          "score": 20,
+          "reason": "Позиция performance‑маркетолога, требуются Яндекс Директ и аналитика, а ваш опыт SMM и контент‑маркетинга не совпадает, уровень middle."
+        },
+        {
+          "title": "SMM-менеджер",
+          "relevant": true,
+          "score": 90,
+          "reason": "Идеальное совпадение: SMM‑менеджер, junior, требуемые VK, Telegram, контент‑план, зарплата в желаемом диапазоне."
+        },
+        {
+          "title": "Оператор чата поддержки",
+          "relevant": false,
+          "score": 10,
+          "reason": "Оператор чата — совсем другая специализация, навыков из вашего профиля не хватает, зарплата ниже минимума."
+        },
+        {
+          "title": "Head of Marketing",
+          "relevant": false,
+          "score": 5,
+          "reason": "Head of Marketing требует lead‑уровень и стратегический опыт, что сильно превышает ваш junior‑уровень."
+        },
+        {
+          "title": "Контент-маркетолог",
+          "relevant": true,
+          "score": 75,
+          "reason": "Контент‑маркетолог junior, зарплата подходит, но требуются email‑рассылки, а ваш основной опыт — соцсети и контент‑план."
+        },
+        {
+          "title": "SMM-специалист (Telegram)",
+          "relevant": true,
+          "score": 60,
+          "reason": "SMM‑специалист в Telegram частичная совпадение: нужен только Telegram, нет VK и контент‑плана, часть занятости part‑time."
+        },
+        {
+          "title": "SMM-менеджер / таргетолог",
+          "relevant": true,
+          "score": 85,
+          "reason": "SMM‑менеджер/таргетолог junior, требуются VK, таргет и Canva — все есть, зарплата соответствует минимуму."
+        },
+        {
+          "title": "Графический дизайнер",
+          "relevant": false,
+          "score": 5,
+          "reason": "Графический дизайнер, навыки Illustrator/Photoshop не соответствуют вашему опыту SMM."
+        },
+        {
+          "title": "Backend-разработчик (Go)",
+          "relevant": false,
+          "score": 0,
+          "reason": "Backend‑разработчик на Go — полностью не относится к вашим навыкам и опыту."
+        },
+        {
+          "title": "Младший контент-менеджер",
+          "relevant": true,
+          "score": 70,
+          "reason": "Младший контент‑менеджер junior, зарплата почти в диапазоне, навыки Canva и контент‑план совпадают, но фокус на книжном издательстве."
+        }
+      ]
+    },
+    {
+      "case": "04_ux_designer",
+      "precision": 1.0,
+      "missed": 0,
+      "false_shown": 0,
+      "error": null,
+      "scores": [
+        {
+          "title": "UX/UI-дизайнер (проект)",
+          "relevant": true,
+          "score": 70,
+          "reason": "Подходит по роли и уровню, требуемые Figma и прототипирование есть, но проект короткий и зарплата не указана, может быть ниже вашего минимума."
+        },
+        {
+          "title": "Бухгалтер",
+          "relevant": false,
+          "score": 0,
+          "reason": "Это бухгалтерия, не относится к дизайну и не соответствует вашим навыкам и ожиданиям."
+        },
+        {
+          "title": "Продуктовый дизайнер",
+          "relevant": true,
+          "score": 90,
+          "reason": "Идеальное совпадение: продуктовый дизайнер, middle, 5 лет опыта, требуемые Figma, дизайн‑системы, UX‑исследования, зарплата выше вашего минимума."
+        },
+        {
+          "title": "Senior Product Designer",
+          "relevant": true,
+          "score": 60,
+          "reason": "Senior‑уровень выше вашего текущего middle, но навыки и зарплата подходят; возможен интерес при желании роста."
+        },
+        {
+          "title": "Motion-дизайнер",
+          "relevant": false,
+          "score": 0,
+          "reason": "Motion‑дизайн, не соответствует вашим ключевым навыкам и желаемой роли."
+        },
+        {
+          "title": "Junior UI-дизайнер",
+          "relevant": false,
+          "score": 20,
+          "reason": "Junior‑уровень и зарплата значительно ниже вашего минимума, роль слишком простая."
+        },
+        {
+          "title": "UX/UI Designer",
+          "relevant": true,
+          "score": 85,
+          "reason": "Middle UX/UI‑дизайнер в международной компании, зарплата в USD выше 180k RUB, нужен английский B2, навыки Figma и design system совпадают."
+        },
+        {
+          "title": "Frontend-разработчик (Vue)",
+          "relevant": false,
+          "score": 30,
+          "reason": "Требуется разработка на Vue, хотя есть Figma, но это не дизайнерская роль, скорее верстка."
+        },
+        {
+          "title": "Дизайнер презентаций",
+          "relevant": false,
+          "score": 10,
+          "reason": "Дизайнер презентаций junior, навыки PowerPoint, зарплата ниже минимума и не соответствует вашим целям."
+        },
+        {
+          "title": "UI/UX-дизайнер интернет-магазина",
+          "relevant": true,
+          "score": 88,
+          "reason": "UI/UX‑дизайнер e‑commerce middle, зарплата в диапазоне 180‑200k RUB, требуются Figma и адаптивный дизайн, полностью соответствует вашему профилю."
+        }
+      ]
+    },
+    {
+      "case": "05_b2b_sales",
+      "precision": 1.0,
+      "missed": 0,
+      "false_shown": 0,
+      "error": null,
+      "scores": [
+        {
+          "title": "Продавец-консультант интернет-магазина",
+          "relevant": false,
+          "score": 5,
+          "reason": "Это B2C‑позиция junior с зарплатой 50‑60k, не соответствует вашему опыту senior в B2B‑продажах."
+        },
+        {
+          "title": "Account Manager (international)",
+          "relevant": true,
+          "score": 70,
+          "reason": "Account Manager middle, подходит по навыкам и английскому, но уровень ниже senior и зарплата лишь около вашего минимума."
+        },
+        {
+          "title": "HR-менеджер",
+          "relevant": false,
+          "score": 10,
+          "reason": "HR‑менеджмент не связан с вашими B2B‑продажами, уровень middle и зарплата ниже желаемой."
+        },
+        {
+          "title": "Маркетолог-аналитик",
+          "relevant": false,
+          "score": 10,
+          "reason": "Маркетолог‑аналитик, другие навыки, нет соответствия продажам и требуемому уровню."
+        },
+        {
+          "title": "Key Account Manager",
+          "relevant": true,
+          "score": 95,
+          "reason": "Key Account Manager senior, ведёте ключевых клиентов, зарплата 180‑220k, полностью соответствует вашему опыту."
+        },
+        {
+          "title": "Менеджер по развитию бизнеса",
+          "relevant": true,
+          "score": 65,
+          "reason": "Менеджер по развитию бизнеса подходит по навыкам B2B, но уровень не указан и зарплата неизвестна."
+        },
+        {
+          "title": "Коммерческий директор",
+          "relevant": false,
+          "score": 40,
+          "reason": "Коммерческий директор – уровень lead, слишком высокий для вашего текущего уровня senior."
+        },
+        {
+          "title": "Старший менеджер по продажам",
+          "relevant": true,
+          "score": 85,
+          "reason": "Старший менеджер по продажам senior, B2B‑продажи и CRM, зарплата в диапазоне 160‑250k, хороший матч."
+        },
+        {
+          "title": "Менеджер по продажам B2B (SaaS)",
+          "relevant": true,
+          "score": 100,
+          "reason": "Менеджер по продажам B2B senior, требуемые навыки (amoCRM, переговоры), зарплата 150‑300k, идеальное соответствие."
+        },
+        {
+          "title": "Оператор колл-центра",
+          "relevant": false,
+          "score": 5,
+          "reason": "Оператор колл‑центра intern с низкой зарплатой, не соответствует вашему опыту и уровню."
+        }
+      ]
+    }
+  ]
+}

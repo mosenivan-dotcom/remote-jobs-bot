@@ -1,0 +1,124 @@
+{
+  "about": "Synthetic profiles and remote vacancies. relevant=true: the person would want to apply. Each profile has 5 relevant and 5 near misses (level, neighbouring profession, salary, another field).",
+  "cases": [
+    {
+      "id": "01_python_backend",
+      "profile": {
+        "roles": ["Python-разработчик", "Backend-разработчик"],
+        "skills": ["Python", "Django", "FastAPI", "PostgreSQL", "Docker", "Redis"],
+        "experience_years": 4,
+        "level": "middle",
+        "languages": ["русский — родной", "английский — B1"],
+        "salary_min": 200000,
+        "salary_currency": "RUB"
+      },
+      "vacancies": [
+        {"title": "Python-разработчик (Django)", "company": "Финтех-стартап", "description": "Разработка API для платёжного сервиса на Django и DRF, PostgreSQL, Celery. Код-ревью, тесты.", "skills": ["Python", "Django", "PostgreSQL", "Celery"], "salary_from": 220000, "salary_to": 300000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Backend Developer (FastAPI)", "company": "EdTech", "description": "Микросервисы на FastAPI, асинхронный Python, Docker, Kubernetes, PostgreSQL.", "skills": ["Python", "FastAPI", "Docker", "PostgreSQL"], "salary_from": 250000, "salary_to": null, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Python Developer", "company": "Маркетплейс", "description": "Сервисы каталога и поиска: Python 3.12, aiohttp, Redis, PostgreSQL. Команда 6 человек.", "skills": ["Python", "Redis", "PostgreSQL", "aiohttp"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": null, "employment_type": "full", "relevant": true},
+        {"title": "Middle Backend-разработчик (Python)", "company": "Логистика", "description": "Интеграции с перевозчиками, REST API на Django, очереди RabbitMQ.", "skills": ["Python", "Django", "RabbitMQ"], "salary_from": 200000, "salary_to": 260000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Python-разработчик (проектная занятость)", "company": "Студия разработки", "description": "Бэкенд для CRM на FastAPI, 3 месяца с продлением, оплата помесячно.", "skills": ["Python", "FastAPI", "PostgreSQL"], "salary_from": 230000, "salary_to": 230000, "currency": "RUB", "experience_level": "middle", "employment_type": "project", "relevant": true},
+        {"title": "Стажёр Python", "company": "IT-школа", "description": "Стажировка для студентов: учебные задачи, наставник, 20 часов в неделю.", "skills": ["Python"], "salary_from": 30000, "salary_to": 40000, "currency": "RUB", "experience_level": "intern", "employment_type": "part", "relevant": false},
+        {"title": "Head of Engineering", "company": "SaaS", "description": "Руководство тремя командами разработки (25 человек), найм, бюджет, архитектура.", "skills": ["Python", "Management"], "salary_from": 600000, "salary_to": null, "currency": "RUB", "experience_level": "lead", "employment_type": "full", "relevant": false},
+        {"title": "Frontend-разработчик (React)", "company": "Финтех-стартап", "description": "Интерфейсы личного кабинета на React и TypeScript.", "skills": ["React", "TypeScript"], "salary_from": 220000, "salary_to": 280000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "QA Automation Engineer (Python)", "company": "Банк", "description": "Автотесты на pytest и Selenium, поддержка CI.", "skills": ["Python", "pytest", "Selenium"], "salary_from": 180000, "salary_to": 220000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Python-разработчик", "company": "Агентство", "description": "Парсеры и скрипты автоматизации для клиентов агентства.", "skills": ["Python"], "salary_from": 60000, "salary_to": 80000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false}
+      ]
+    },
+    {
+      "id": "02_chief_accountant",
+      "profile": {
+        "roles": ["Главный бухгалтер", "Бухгалтер"],
+        "skills": ["1С:Бухгалтерия", "1С:ЗУП", "НДС", "УСН", "ОСНО", "Отчётность в ФНС"],
+        "experience_years": 11,
+        "level": "senior",
+        "salary_min": 120000,
+        "salary_currency": "RUB",
+        "employment_form": "labor_contract"
+      },
+      "vacancies": [
+        {"title": "Главный бухгалтер", "company": "Группа компаний (опт)", "description": "Ведение учёта трёх юрлиц на ОСНО, НДС, отчётность, работа с аудиторами.", "skills": ["1С:Бухгалтерия", "НДС", "ОСНО"], "salary_from": 150000, "salary_to": 180000, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Главный бухгалтер на аутсорсинг", "company": "Бухгалтерская компания", "description": "Ведение 5 клиентов на УСН и ОСНО, сдача отчётности, консультации.", "skills": ["1С", "УСН", "ОСНО"], "salary_from": 130000, "salary_to": null, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Бухгалтер по участку НДС", "company": "Производство", "description": "Книги покупок и продаж, декларации по НДС, сверки с контрагентами.", "skills": ["НДС", "1С:Бухгалтерия"], "salary_from": 120000, "salary_to": 140000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Ведущий бухгалтер", "company": "IT-компания", "description": "Полный цикл учёта, зарплата в 1С:ЗУП, отчётность в ФНС и фонды.", "skills": ["1С:ЗУП", "Отчётность"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Главный бухгалтер (частичная занятость)", "company": "Сеть клиник", "description": "Контроль учёта и отчётности, 4 часа в день.", "skills": ["1С", "Медицинские услуги", "НДС"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": "senior", "employment_type": "part", "relevant": true},
+        {"title": "Помощник бухгалтера", "company": "Интернет-магазин", "description": "Первичка, сканы документов, без опыта.", "skills": ["Excel"], "salary_from": 35000, "salary_to": 40000, "currency": "RUB", "experience_level": "intern", "employment_type": "full", "relevant": false},
+        {"title": "Финансовый аналитик", "company": "Ритейл", "description": "Финмодели, бюджетирование, Power BI.", "skills": ["Power BI", "Excel", "Финмоделирование"], "salary_from": 150000, "salary_to": 200000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Менеджер по продажам бухгалтерских услуг", "company": "Бухгалтерская компания", "description": "Холодные звонки, продажа абонементов на бухгалтерское обслуживание.", "skills": ["Продажи", "CRM"], "salary_from": 60000, "salary_to": 150000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false},
+        {"title": "IFRS Accountant", "company": "International holding", "description": "IFRS reporting, consolidation, fluent English required, SAP.", "skills": ["IFRS", "SAP", "English C1"], "salary_from": 4000, "salary_to": 5000, "currency": "USD", "experience_level": "senior", "employment_type": "full", "relevant": false},
+        {"title": "Кассир-операционист", "company": "Онлайн-банк", "description": "Обработка платежей клиентов в чате поддержки.", "skills": ["Кассовые операции"], "salary_from": 45000, "salary_to": 50000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false}
+      ]
+    },
+    {
+      "id": "03_smm",
+      "profile": {
+        "roles": ["SMM-менеджер", "Контент-маркетолог"],
+        "skills": ["ВКонтакте", "Telegram", "Контент-план", "Копирайтинг", "Таргетированная реклама", "Canva"],
+        "experience_years": 2,
+        "level": "junior",
+        "salary_min": 60000,
+        "salary_currency": "RUB"
+      },
+      "vacancies": [
+        {"title": "SMM-менеджер", "company": "Онлайн-школа английского", "description": "Ведение ВКонтакте и Telegram, контент-план, сторис, работа с дизайнером.", "skills": ["ВКонтакте", "Telegram", "Контент-план"], "salary_from": 60000, "salary_to": 80000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": true},
+        {"title": "Контент-маркетолог", "company": "SaaS для ресторанов", "description": "Статьи в блог, рассылки, посты в соцсетях, аналитика охватов.", "skills": ["Копирайтинг", "Email-рассылки"], "salary_from": 70000, "salary_to": 90000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": true},
+        {"title": "SMM-специалист (Telegram)", "company": "Медиа", "description": "Ведение трёх Telegram-каналов, посевы, рост подписчиков.", "skills": ["Telegram", "Посевы"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": null, "employment_type": "part", "relevant": true},
+        {"title": "SMM-менеджер / таргетолог", "company": "Салон красоты (сеть)", "description": "Соцсети и таргет ВКонтакте, Canva для креативов.", "skills": ["ВКонтакте", "Таргетированная реклама", "Canva"], "salary_from": 65000, "salary_to": 65000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": true},
+        {"title": "Младший контент-менеджер", "company": "Издательство", "description": "Посты и анонсы книг, вёрстка карточек в Canva, контент-план.", "skills": ["Canva", "Контент-план"], "salary_from": 55000, "salary_to": 70000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": true},
+        {"title": "Head of Marketing", "company": "Финтех", "description": "Стратегия маркетинга, бюджет 10 млн в месяц, команда 12 человек.", "skills": ["Стратегия", "Performance"], "salary_from": 400000, "salary_to": null, "currency": "RUB", "experience_level": "lead", "employment_type": "full", "relevant": false},
+        {"title": "Performance-маркетолог (Яндекс Директ)", "company": "Агентство", "description": "Контекстная реклама, сквозная аналитика, ROMI. Опыт от 3 лет.", "skills": ["Яндекс Директ", "Метрика", "Сквозная аналитика"], "salary_from": 120000, "salary_to": 150000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Графический дизайнер", "company": "Студия", "description": "Айдентика и упаковка, Illustrator, Photoshop.", "skills": ["Illustrator", "Photoshop"], "salary_from": 80000, "salary_to": 100000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Оператор чата поддержки", "company": "Маркетплейс", "description": "Ответы покупателям в чате по скриптам, сменный график.", "skills": ["Грамотность"], "salary_from": 40000, "salary_to": 45000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false},
+        {"title": "Backend-разработчик (Go)", "company": "Медиа", "description": "Сервисы рекомендаций контента на Go.", "skills": ["Go", "Kafka"], "salary_from": 250000, "salary_to": 300000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false}
+      ]
+    },
+    {
+      "id": "04_ux_designer",
+      "profile": {
+        "roles": ["UX/UI-дизайнер", "Продуктовый дизайнер"],
+        "skills": ["Figma", "Прототипирование", "Дизайн-системы", "UX-исследования", "Адаптивный дизайн"],
+        "experience_years": 5,
+        "level": "middle",
+        "languages": ["английский — B2"],
+        "salary_min": 180000,
+        "salary_currency": "RUB"
+      },
+      "vacancies": [
+        {"title": "Продуктовый дизайнер", "company": "Банк", "description": "Мобильное приложение: исследования, прототипы в Figma, дизайн-система.", "skills": ["Figma", "Дизайн-системы", "UX-исследования"], "salary_from": 200000, "salary_to": 260000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "UX/UI Designer", "company": "International SaaS", "description": "Web app for logistics, Figma, design system, English B2 for calls.", "skills": ["Figma", "Design system"], "salary_from": 3000, "salary_to": 4000, "currency": "USD", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "UI/UX-дизайнер интернет-магазина", "company": "E-commerce", "description": "Карточки товаров, корзина, адаптив, A/B-тесты.", "skills": ["Figma", "Адаптивный дизайн"], "salary_from": 180000, "salary_to": 200000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Senior Product Designer", "company": "EdTech", "description": "Ведение продукта от исследований до релиза, менторство джунов.", "skills": ["Figma", "UX-исследования"], "salary_from": 250000, "salary_to": 320000, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "UX/UI-дизайнер (проект)", "company": "Студия", "description": "Редизайн личного кабинета, 2 месяца, Figma.", "skills": ["Figma", "Прототипирование"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": "middle", "employment_type": "project", "relevant": true},
+        {"title": "Junior UI-дизайнер", "company": "Агентство", "description": "Баннеры и простые лендинги под руководством арт-директора.", "skills": ["Figma"], "salary_from": 50000, "salary_to": 60000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false},
+        {"title": "Motion-дизайнер", "company": "Медиа", "description": "Анимация для роликов в After Effects.", "skills": ["After Effects", "Cinema 4D"], "salary_from": 150000, "salary_to": 180000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Frontend-разработчик (Vue)", "company": "SaaS", "description": "Вёрстка по макетам Figma, Vue 3, TypeScript.", "skills": ["Vue", "TypeScript", "Figma"], "salary_from": 200000, "salary_to": 250000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "Дизайнер презентаций", "company": "Консалтинг", "description": "Презентации в PowerPoint и Keynote по шаблонам.", "skills": ["PowerPoint", "Keynote"], "salary_from": 70000, "salary_to": 90000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false},
+        {"title": "Бухгалтер", "company": "Студия дизайна", "description": "Учёт на УСН, зарплата, банк.", "skills": ["1С", "УСН"], "salary_from": 80000, "salary_to": 90000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false}
+      ]
+    },
+    {
+      "id": "05_b2b_sales",
+      "profile": {
+        "roles": ["Менеджер по продажам B2B", "Аккаунт-менеджер"],
+        "skills": ["B2B-продажи", "amoCRM", "Переговоры", "Холодные звонки", "Ведение ключевых клиентов"],
+        "experience_years": 6,
+        "level": "senior",
+        "languages": ["английский — B2"],
+        "salary_min": 150000,
+        "salary_currency": "RUB"
+      },
+      "vacancies": [
+        {"title": "Менеджер по продажам B2B (SaaS)", "company": "CRM-сервис", "description": "Продажи подписки малому и среднему бизнесу, amoCRM, демо, переговоры. Оклад + %.", "skills": ["B2B-продажи", "amoCRM", "Переговоры"], "salary_from": 150000, "salary_to": 300000, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Key Account Manager", "company": "Логистическая компания", "description": "Ведение 20 ключевых клиентов, допродажи, тендеры.", "skills": ["Ведение ключевых клиентов", "Тендеры"], "salary_from": 180000, "salary_to": 220000, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Account Manager (international)", "company": "IT outsourcing", "description": "Work with EU clients, upsell, English B2+.", "skills": ["Account management", "English"], "salary_from": 2500, "salary_to": 3500, "currency": "USD", "experience_level": "middle", "employment_type": "full", "relevant": true},
+        {"title": "Менеджер по развитию бизнеса", "company": "Производитель упаковки", "description": "Поиск новых B2B-клиентов, холодные звонки, переговоры с закупщиками сетей.", "skills": ["Холодные звонки", "Переговоры"], "salary_from": null, "salary_to": null, "currency": null, "experience_level": null, "employment_type": "full", "relevant": true},
+        {"title": "Старший менеджер по продажам", "company": "Поставщик оборудования", "description": "B2B-продажи оборудования для ресторанов, CRM, сделки до 5 млн.", "skills": ["B2B-продажи", "CRM"], "salary_from": 160000, "salary_to": 250000, "currency": "RUB", "experience_level": "senior", "employment_type": "full", "relevant": true},
+        {"title": "Оператор колл-центра", "company": "Страховая", "description": "Входящие звонки по скрипту, без опыта.", "skills": ["Скрипты"], "salary_from": 35000, "salary_to": 45000, "currency": "RUB", "experience_level": "intern", "employment_type": "full", "relevant": false},
+        {"title": "Коммерческий директор", "company": "Холдинг", "description": "Управление отделом продаж 40 человек, P&L, стратегия.", "skills": ["Управление", "P&L"], "salary_from": 500000, "salary_to": null, "currency": "RUB", "experience_level": "lead", "employment_type": "full", "relevant": false},
+        {"title": "Продавец-консультант интернет-магазина", "company": "Магазин одежды", "description": "Консультации покупателей в чате, B2C.", "skills": ["B2C", "Чаты"], "salary_from": 50000, "salary_to": 60000, "currency": "RUB", "experience_level": "junior", "employment_type": "full", "relevant": false},
+        {"title": "Маркетолог-аналитик", "company": "SaaS", "description": "Аналитика воронки, SQL, дашборды.", "skills": ["SQL", "Power BI"], "salary_from": 170000, "salary_to": 200000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false},
+        {"title": "HR-менеджер", "company": "IT-компания", "description": "Подбор продавцов, адаптация, HR-бренд.", "skills": ["Подбор персонала"], "salary_from": 120000, "salary_to": 150000, "currency": "RUB", "experience_level": "middle", "employment_type": "full", "relevant": false}
+      ]
+    }
+  ]
+}

@@ -14,10 +14,10 @@ from typing import Any
 
 from app.config import Settings, get_settings
 from app.llm.client import build_llm_client
-from evals import extract_vacancy_eval, parse_resume_eval
+from evals import extract_vacancy_eval, parse_resume_eval, rank_eval
 
 RESULTS = Path(__file__).parent / "results"
-TASKS = ("parse_resume", "extract_vacancy")
+TASKS = ("parse_resume", "extract_vacancy", "rank")
 
 
 def _previous(task: str) -> dict[str, Any] | None:
@@ -79,9 +79,47 @@ async def run_extract_vacancy(settings: Settings) -> bool:
     return extract_vacancy_eval.passed(report)
 
 
+async def run_rank(settings: Settings) -> bool:
+    client = build_llm_client(
+        settings,
+        model=settings.llm_rank_model or None,
+        reasoning_effort=settings.llm_rank_reasoning_effort or None,
+    )
+    min_score = settings.rank_min_score
+    previous = _previous("rank")
+    results = await rank_eval.run(client, min_score)
+    report = rank_eval.summary(results, client.model, min_score)
+    for result in results:
+        mark = "PASS" if result.precision >= rank_eval.MIN_PRECISION else "FAIL"
+        print(
+            f"{mark}  {result.case}  top-5 relevant {result.precision:.0%}, "
+            f"missed {result.missed}, false shown {result.false_shown}"
+            + (f"  {result.error}" if result.error else "")
+        )
+    m = report["metrics"]
+    print(
+        f"\nrank ({client.model}): precision@5 {m['precision_at_5']:.0%} (need >= 80%), "
+        f"worst {m['worst_precision']:.0%}, missed {m['missed']}, false shown {m['false_shown']}, "
+        f"bad reasons {m['bad_reasons']}, unscored {m['unscored']}"
+    )
+    if previous is not None:
+        p = previous["metrics"]
+        print(
+            f"previous: precision@5 {p['precision_at_5']:.0%}, missed {p['missed']}, "
+            f"false shown {p['false_shown']} "
+            f"(model {previous['model']}, prompt {previous['prompt_version']}, {previous['date']})"
+        )
+    _save("rank", report, client.model)
+    return rank_eval.passed(report)
+
+
 async def main(tasks: list[str]) -> int:
     settings = get_settings()
-    runners = {"parse_resume": run_parse_resume, "extract_vacancy": run_extract_vacancy}
+    runners = {
+        "parse_resume": run_parse_resume,
+        "extract_vacancy": run_extract_vacancy,
+        "rank": run_rank,
+    }
     ok = True
     for task in tasks:
         ok = await runners[task](settings) and ok
