@@ -11,7 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.collectors.telegram import RawPost
 from app.config import Settings
-from app.core.posts import EXTRACTOR_VERSION, NewPost, PostProcessor, ProcessStats, store_posts
+from app.core.posts import (
+    EXTRACTOR_VERSION,
+    ExtractLane,
+    NewPost,
+    PostProcessor,
+    ProcessStats,
+    store_posts,
+)
 from app.core.service import make_metrics_sink
 from app.core.vacancies import is_showable
 from app.db.models import ChannelPost, CollectorRun, Vacancy
@@ -53,12 +60,26 @@ async def add(sessions: async_sessionmaker[AsyncSession], *posts: NewPost) -> in
         return await store_posts(session, posts, 4000)
 
 
+def lane(
+    sessions: async_sessionmaker[AsyncSession],
+    provider: Any,
+    model: str = "m",
+    daily_limit: int = 100,
+    batch_size: int = 5,
+) -> ExtractLane:
+    llm = LLMClient(provider, model, metrics=make_metrics_sink(sessions))
+    return ExtractLane(llm, daily_limit, batch_size)
+
+
 def processor(
-    sessions: async_sessionmaker[AsyncSession], responses: list[str], daily_limit: int = 100
+    sessions: async_sessionmaker[AsyncSession],
+    responses: list[str],
+    daily_limit: int = 100,
+    batch_size: int = 5,
 ) -> tuple[PostProcessor, FakeProvider]:
     provider = FakeProvider(responses)
-    llm = LLMClient(provider, "m", metrics=make_metrics_sink(sessions))
-    return PostProcessor(sessions, llm, daily_limit, ttl_days=30, clock=lambda: NOW), provider
+    lanes = [lane(sessions, provider, daily_limit=daily_limit, batch_size=batch_size)]
+    return PostProcessor(sessions, lanes, ttl_days=30, clock=lambda: NOW), provider
 
 
 async def all_rows[T](sessions: async_sessionmaker[AsyncSession], model: type[T]) -> list[T]:
@@ -95,9 +116,9 @@ async def test_processing_creates_vacancies_and_marks_posts(
     )
     # Newest first (a lower id here is newer): ad (1), digest (2), warehouse skipped (3), SMM (4).
     proc, provider = processor(
-        session_factory, [answer(is_vacancy=False), digest, answer(vacancy())]
+        session_factory, [answer(is_vacancy=False), digest, answer(vacancy())], batch_size=10
     )
-    stats = await proc.process_pending(batch_size=10)
+    stats = await proc.process_pending()
 
     assert (stats.not_vacancy, stats.vacancy_posts, stats.skipped, stats.vacancies_new) == (
         1,
@@ -137,11 +158,11 @@ async def test_reprocessing_does_not_duplicate(
 ) -> None:
     await add(session_factory, new_post(1, REMOTE_POST))
     proc, _ = processor(session_factory, [answer(vacancy()), answer(vacancy(title="SMM-лид"))])
-    await proc.process_pending(5)
+    await proc.process_pending()
     async with session_factory.begin() as session:
         post = (await session.execute(select(ChannelPost))).scalar_one()
         post.status = "pending"
-    stats = await proc.process_pending(5)
+    stats = await proc.process_pending()
     assert stats.vacancies_new == 0
     rows = await all_rows(session_factory, Vacancy)
     assert [v.title for v in rows] == ["SMM-лид"]
@@ -154,7 +175,7 @@ async def test_hallucinated_remote_quote_is_not_shown(
     proc, _ = processor(
         session_factory, [answer(vacancy(remote_quote="работа из любой точки мира"))]
     )
-    await proc.process_pending(5)
+    await proc.process_pending()
     (row,) = await all_rows(session_factory, Vacancy)
     assert row.remote_status == "unclear"
     assert not is_showable(row.remote_status, row.remote_confidence, row.is_active, 0.8)
@@ -167,11 +188,11 @@ async def test_invalid_answers_count_attempts_until_failed(
     proc, provider = processor(session_factory, [], daily_limit=100)
     provider._default = "not json"  # every answer is invalid
     for _ in range(3):
-        stats = await proc.process_pending(5)
+        stats = await proc.process_pending()
         assert stats.failed == 2  # an invalid post does not block the next one
     posts = sorted(await all_rows(session_factory, ChannelPost), key=lambda p: p.message_id)
     assert [(p.status, p.attempts) for p in posts] == [("failed", 3), ("failed", 3)]
-    assert await proc.process_pending(5) == ProcessStats()  # failed posts leave the queue
+    assert await proc.process_pending() == ProcessStats()  # failed posts leave the queue
 
 
 class DownProvider:
@@ -185,10 +206,10 @@ async def test_provider_outage_keeps_posts_pending_and_stops_batch(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
-    llm = LLMClient(DownProvider(), "m", metrics=make_metrics_sink(session_factory))
-    proc = PostProcessor(session_factory, llm, 100, ttl_days=30, clock=lambda: NOW)
-    stats = await proc.process_pending(5)
-    assert stats.failed == 1
+    lanes = [lane(session_factory, DownProvider())]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    stats = await proc.process_pending()
+    assert (stats.unavailable, stats.failed, stats.stopped_by_limit) == (1, 0, False)
     posts = await all_rows(session_factory, ChannelPost)
     assert [(p.status, p.attempts) for p in posts] == [("pending", 0), ("pending", 0)]
 
@@ -203,10 +224,10 @@ async def test_rejected_post_counts_attempts_and_does_not_block_queue(
             raise ProviderError("groq status 400", transient=False)
 
     await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
-    llm = LLMClient(RejectingProvider(), "m", metrics=make_metrics_sink(session_factory))
-    proc = PostProcessor(session_factory, llm, 100, ttl_days=30, clock=lambda: NOW)
+    lanes = [lane(session_factory, RejectingProvider())]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
     for _ in range(3):
-        assert (await proc.process_pending(5)).failed == 2
+        assert (await proc.process_pending()).failed == 2
     posts = await all_rows(session_factory, ChannelPost)
     assert {(p.status, p.attempts) for p in posts} == {("failed", 3)}
 
@@ -217,7 +238,7 @@ async def test_posts_older_than_ttl_are_skipped_without_llm(
     old = NewPost("zdemcv", 1, NOW - timedelta(days=31), None, REMOTE_POST)
     await add(session_factory, old)
     proc, provider = processor(session_factory, [])
-    stats = await proc.process_pending(5)
+    stats = await proc.process_pending()
     assert stats.skipped == 1 and provider.calls == []
     (post,) = await all_rows(session_factory, ChannelPost)
     assert (post.status, post.skip_reason) == ("skipped", "stale")
@@ -227,8 +248,8 @@ async def test_batch_size_limits_llm_calls_per_run(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     await add(session_factory, *(new_post(i, REMOTE_POST) for i in range(1, 6)))
-    proc, provider = processor(session_factory, [answer(vacancy())] * 5)
-    stats = await proc.process_pending(2)
+    proc, provider = processor(session_factory, [answer(vacancy())] * 5, batch_size=2)
+    stats = await proc.process_pending()
     assert len(provider.calls) == 2 and stats.stopped_by_limit
     pending = [
         p.message_id for p in await all_rows(session_factory, ChannelPost) if p.status == "pending"
@@ -248,12 +269,12 @@ async def test_reprocessing_hides_leftovers_and_never_revives(
         session_factory,
         [two, answer(vacancy(title="Product Manager", remote_quote="Product Manager — удалённо"))],
     )
-    await proc.process_pending(5)
+    await proc.process_pending()
     async with session_factory.begin() as session:
         await repo.deactivate_stale(session, NOW + timedelta(days=31), 30)  # retire both
         post = (await session.execute(select(ChannelPost))).scalar_one()
         post.status = "pending"
-    await proc.process_pending(5)
+    await proc.process_pending()
     rows = {v.source_id: v.is_active for v in await all_rows(session_factory, Vacancy)}
     assert rows == {"zdemcv/1/0": False, "zdemcv/1/1": False}
 
@@ -265,11 +286,11 @@ async def test_leftover_items_of_a_shrunk_digest_are_hidden(
     pm = vacancy(title="Product Manager", remote_quote="Product Manager — удалённо")
     qa = vacancy(title="QA", remote_status="office", remote_quote="QA — офис в Казани")
     proc, _ = processor(session_factory, [answer(pm, qa), answer(pm)])
-    await proc.process_pending(5)
+    await proc.process_pending()
     async with session_factory.begin() as session:
         post = (await session.execute(select(ChannelPost))).scalar_one()
         post.status = "pending"
-    await proc.process_pending(5)
+    await proc.process_pending()
     rows = {v.source_id: v.is_active for v in await all_rows(session_factory, Vacancy)}
     assert rows == {"zdemcv/1/0": True, "zdemcv/1/1": False}
 
@@ -283,7 +304,7 @@ async def test_old_post_texts_are_purged(
         new_post(2, "Кладовщик на склад, смены 2/2, питание." + FILLER),
     )
     proc, _ = processor(session_factory, [answer(vacancy())])
-    await proc.process_pending(5)
+    await proc.process_pending()
     async with session_factory.begin() as session:
         assert await repo.purge_post_texts(session, NOW + timedelta(days=3), 7, 30) == 0
         # The skipped post loses its text after 7 days; the vacancy post keeps it.
@@ -300,13 +321,107 @@ async def test_daily_limit_stops_llm_calls(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
     await add(session_factory, *(new_post(i, REMOTE_POST) for i in range(1, 4)))
-    proc, provider = processor(session_factory, [answer(vacancy())] * 3, daily_limit=2)
-    stats = await proc.process_pending(10)
+    proc, provider = processor(
+        session_factory, [answer(vacancy())] * 3, daily_limit=2, batch_size=10
+    )
+    stats = await proc.process_pending()
     assert len(provider.calls) == 2
     assert stats.stopped_by_limit
-    proc_again, provider_again = processor(session_factory, [answer(vacancy())], daily_limit=2)
-    assert (await proc_again.process_pending(10)).stopped_by_limit
+    proc_again, provider_again = processor(
+        session_factory, [answer(vacancy())], daily_limit=2, batch_size=10
+    )
+    assert (await proc_again.process_pending()).stopped_by_limit
     assert provider_again.calls == []
+
+
+async def test_second_lane_takes_posts_beyond_first_lane_batch(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, *(new_post(i, REMOTE_POST) for i in range(1, 6)))
+    small, big = FakeProvider([answer(vacancy())] * 5), FakeProvider([answer(vacancy())] * 5)
+    lanes = [
+        lane(session_factory, small, "small", batch_size=2),
+        lane(session_factory, big, "big", batch_size=1),
+    ]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    stats = await proc.process_pending()
+    assert (len(small.calls), len(big.calls)) == (2, 1)
+    assert stats.vacancy_posts == 3 and stats.stopped_by_limit
+
+
+async def test_daily_limit_is_counted_per_model(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, *(new_post(i, REMOTE_POST) for i in range(1, 6)))
+    first = FakeProvider([answer(vacancy())] * 5)
+    proc = PostProcessor(
+        session_factory,
+        [lane(session_factory, first, "small", daily_limit=2)],
+        ttl_days=30,
+        clock=lambda: NOW,
+    )
+    await proc.process_pending()
+    assert len(first.calls) == 2  # "small" is spent for the day
+    small, big = FakeProvider([answer(vacancy())] * 5), FakeProvider([answer(vacancy())] * 5)
+    lanes = [
+        lane(session_factory, small, "small", daily_limit=2),
+        lane(session_factory, big, "big", daily_limit=2),
+    ]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    stats = await proc.process_pending()
+    assert (len(small.calls), len(big.calls)) == (0, 2)  # "big" has its own quota
+    assert stats.stopped_by_limit
+    async with session_factory() as session:
+        day = NOW.replace(hour=0, minute=0, second=0, microsecond=0)
+        assert await repo.count_llm_calls_since(session, "extract_vacancy", day) == 4
+        assert await repo.count_llm_calls_since(session, "extract_vacancy", day, "big") == 2
+
+
+async def test_lane_batch_is_cut_to_what_is_left_of_its_day(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, *(new_post(i, REMOTE_POST) for i in range(1, 6)))
+    small, big = FakeProvider([answer(vacancy())] * 5), FakeProvider([answer(vacancy())] * 5)
+    lanes = [
+        lane(session_factory, small, "small", daily_limit=1, batch_size=3),
+        lane(session_factory, big, "big", batch_size=2),
+    ]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    await proc.process_pending()
+    assert (len(small.calls), len(big.calls)) == (1, 2)
+
+
+async def test_rate_limited_lane_hands_post_to_next_lane(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
+    big = FakeProvider([answer(vacancy())] * 2)
+    lanes = [
+        lane(session_factory, DownProvider(), "small"),
+        lane(session_factory, big, "big"),
+    ]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    stats = await proc.process_pending()
+    # One 429 on "small", then it sits out the run and "big" takes both posts.
+    assert (stats.unavailable, stats.failed, stats.vacancy_posts) == (1, 0, 2)
+    assert len(big.calls) == 2
+    posts = await all_rows(session_factory, ChannelPost)
+    assert {p.status for p in posts} == {"vacancy"}
+
+
+async def test_all_lanes_down_keeps_posts_pending(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await add(session_factory, new_post(2, REMOTE_POST), new_post(1, REMOTE_POST))
+    lanes = [
+        lane(session_factory, DownProvider(), "small"),
+        lane(session_factory, DownProvider(), "big"),
+    ]
+    proc = PostProcessor(session_factory, lanes, ttl_days=30, clock=lambda: NOW)
+    stats = await proc.process_pending()
+    assert (stats.unavailable, stats.stopped_by_limit) == (2, False)
+    posts = await all_rows(session_factory, ChannelPost)
+    assert [(p.status, p.attempts) for p in posts] == [("pending", 0), ("pending", 0)]
 
 
 async def test_stale_vacancies_are_deactivated(
@@ -314,7 +429,7 @@ async def test_stale_vacancies_are_deactivated(
 ) -> None:
     await add(session_factory, new_post(1, REMOTE_POST))
     proc, _ = processor(session_factory, [answer(vacancy())])
-    await proc.process_pending(5)
+    await proc.process_pending()
     async with session_factory.begin() as session:
         assert await repo.deactivate_stale(session, NOW + timedelta(days=10), 30) == 0
         assert await repo.deactivate_stale(session, NOW + timedelta(days=31), 30) == 1

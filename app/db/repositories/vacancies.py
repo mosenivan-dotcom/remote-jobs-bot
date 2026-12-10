@@ -154,13 +154,18 @@ async def deactivate_stale(session: AsyncSession, now: datetime, ttl_days: int) 
     return len(result.all())
 
 
-async def count_llm_calls_since(session: AsyncSession, task: str, since: datetime) -> int:
-    result = await session.execute(
+async def count_llm_calls_since(
+    session: AsyncSession, task: str, since: datetime, model: str | None = None
+) -> int:
+    """LLM calls of a task since a moment; with model, only that model's (its own quota)."""
+    query = (
         select(func.count())
         .select_from(LLMCall)
         .where(LLMCall.task == task, LLMCall.created_at >= since)
     )
-    return int(result.scalar_one())
+    if model is not None:
+        query = query.where(LLMCall.model == model)
+    return int((await session.execute(query)).scalar_one())
 
 
 async def count_vacancies(session: AsyncSession, threshold: float | None = None) -> int:

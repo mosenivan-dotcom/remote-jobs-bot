@@ -59,6 +59,8 @@ class ProcessStats:
     vacancy_posts: int = 0
     vacancies_new: int = 0
     failed: int = 0
+    # LLM calls lost to a rate limit or outage; the post stays pending.
+    unavailable: int = 0
     stopped_by_limit: bool = False
 
 
@@ -105,42 +107,63 @@ def _vacancy_row(
     }
 
 
+@dataclass(frozen=True)
+class ExtractLane:
+    """One model for extract_vacancy: its client, daily call cap and LLM calls per run.
+
+    On Groq every model has its own rate-limit quota, so two lanes double the throughput.
+    """
+
+    llm: LLMClient
+    daily_limit: int
+    batch_size: int
+
+
 class PostProcessor:
-    """Runs pending posts through the pre-filter and extract_vacancy within a daily LLM cap."""
+    """Runs pending posts through the pre-filter and extract_vacancy within daily LLM caps.
+
+    Lanes are tried in order: a lane that is out of calls for this run or the day, or
+    unavailable (429, outage), hands the post to the next one. An invalid answer or a
+    rejected post counts an attempt against the post instead: it is the post's fault.
+    """
 
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
-        llm: LLMClient,
-        daily_limit: int,
+        lanes: Sequence[ExtractLane],
         ttl_days: int,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        if not lanes:
+            raise ValueError("at least one extract lane is needed")
         self._sessions = session_factory
-        self._llm = llm
-        self._daily_limit = daily_limit
+        self._lanes = list(lanes)
         self._ttl_days = ttl_days
         self._clock = clock
 
-    async def _calls_left(self) -> int:
+    async def _calls_left(self, lane: ExtractLane) -> int:
+        """Calls this lane may make in this run: its batch, within what is left of its day."""
         now = self._clock()
         day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         async with self._sessions() as session:
-            used = await repo.count_llm_calls_since(session, TASK, day_start)
-        return max(self._daily_limit - used, 0)
+            used = await repo.count_llm_calls_since(session, TASK, day_start, lane.llm.model)
+        return min(max(lane.daily_limit - used, 0), lane.batch_size)
 
-    async def process_pending(self, batch_size: int) -> ProcessStats:
-        """Handle the newest pending posts: up to batch_size LLM calls per run.
+    async def process_pending(self) -> ProcessStats:
+        """Handle the newest pending posts: up to each lane's batch of LLM calls per run.
 
         Newest first, so fresh vacancies are not stuck behind a backlog; posts older than
         the vacancy TTL are skipped without an LLM call. Rule-skipped posts do not count
-        towards batch_size.
+        towards the batches.
         """
         stats = ProcessStats()
         now = self._clock()
+        calls_left = [await self._calls_left(lane) for lane in self._lanes]
+        down: set[int] = set()
         async with self._sessions() as session:
-            posts = await repo.pending_posts(session, batch_size * PREFETCH_FACTOR)
-        calls_left = min(await self._calls_left(), batch_size)
+            posts = await repo.pending_posts(
+                session, max(sum(lane.batch_size for lane in self._lanes), 1) * PREFETCH_FACTOR
+            )
         stale_before = now - timedelta(days=self._ttl_days)
 
         for post in posts:
@@ -152,17 +175,36 @@ class PostProcessor:
                     )
                 stats.skipped += 1
                 continue
-            if calls_left <= 0:
-                stats.stopped_by_limit = True
+            if all(left <= 0 for left in calls_left):
+                # Out of calls; when every lane is down instead, it is not a limit.
+                stats.stopped_by_limit = len(down) < len(self._lanes)
                 break
-            calls_left -= 1
+            extraction = await self._extract(post, calls_left, down, stats)
+            if extraction is not None:
+                stats.vacancies_new += await self._save(post, extraction, stats)
+        return stats
+
+    async def _extract(
+        self, post: ChannelPost, calls_left: list[int], down: set[int], stats: ProcessStats
+    ) -> PostExtraction | None:
+        """Run the post on the first lane with calls left; None if it got no answer."""
+        for index, lane in enumerate(self._lanes):
+            if calls_left[index] <= 0:
+                continue
+            calls_left[index] -= 1
             try:
-                extraction = await extract_vacancy(self._llm, post.text, post.channel)
+                return await extract_vacancy(lane.llm, post.text, post.channel)
             except LLMUnavailableError:
-                # Rate limit or outage: the post is fine, try it again on a later tick.
-                stats.failed += 1
-                logger.warning("extract_vacancy unavailable, post %s stays pending", post.id)
-                break
+                # Rate limit or outage of this model: the post is fine, the next lane
+                # (or a later tick) takes it; this lane sits out the rest of the run.
+                calls_left[index] = 0
+                down.add(index)
+                stats.unavailable += 1
+                logger.warning(
+                    "extract_vacancy unavailable on %s, post %s stays pending",
+                    lane.llm.model,
+                    post.id,
+                )
             except LLMError:
                 # The provider rejected this post or the model gave no valid answer twice.
                 status = "failed" if post.attempts + 1 >= MAX_ATTEMPTS else "pending"
@@ -172,9 +214,8 @@ class PostProcessor:
                     )
                 stats.failed += 1
                 logger.warning("extract_vacancy gave no valid answer for post %s", post.id)
-                continue
-            stats.vacancies_new += await self._save(post, extraction, stats)
-        return stats
+                return None
+        return None
 
     async def _save(
         self, post: ChannelPost, extraction: PostExtraction, stats: ProcessStats

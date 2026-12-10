@@ -1,10 +1,24 @@
 """Application settings loaded from environment variables and the .env file."""
 
+from dataclasses import dataclass
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+@dataclass(frozen=True)
+class ExtractLaneSettings:
+    """One model working the extract_vacancy queue, with its own Groq quota."""
+
+    model: str | None  # None = LLM_MODEL
+    daily_limit: int
+    batch_size: int
+
+
+def _split(value: str) -> list[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 
 class Settings(BaseSettings):
@@ -75,6 +89,12 @@ class Settings(BaseSettings):
     extract_batch_size: int = Field(default=2, gt=0)
     extract_daily_limit: int = Field(default=60, ge=0)
     extract_max_chars: int = Field(default=4000, gt=200)
+    # Several models in turn, each on its own free quota, e.g. "openai/gpt-oss-20b,
+    # openai/gpt-oss-120b"; limits and batch sizes are listed in the same order.
+    # Empty = the single LLM_EXTRACT_MODEL with EXTRACT_DAILY_LIMIT / EXTRACT_BATCH_SIZE.
+    llm_extract_models: str = ""
+    extract_daily_limits: str = ""
+    extract_batch_sizes: str = ""
 
     # Vacancies older than this are deactivated and never shown.
     vacancy_ttl_days: int = Field(default=30, gt=0)
@@ -87,6 +107,47 @@ class Settings(BaseSettings):
         if 60 % value:
             raise ValueError("must divide 60 (e.g. 10, 15, 20, 30, 60) for an even schedule")
         return value
+
+    @model_validator(mode="after")
+    def _check_extract_lanes(self) -> Self:
+        self.extract_lanes()
+        return self
+
+    def extract_lanes(self) -> list[ExtractLaneSettings]:
+        """Models for extract_vacancy in priority order, each with its daily cap and batch."""
+        models = _split(self.llm_extract_models)
+        if not models:
+            return [
+                ExtractLaneSettings(
+                    self.llm_extract_model or None,
+                    self.extract_daily_limit,
+                    self.extract_batch_size,
+                )
+            ]
+        if len(set(models)) != len(models):
+            raise ValueError("LLM_EXTRACT_MODELS lists a model twice")
+        limits = _ints(self.extract_daily_limits, len(models), self.extract_daily_limit, 0)
+        batches = _ints(self.extract_batch_sizes, len(models), self.extract_batch_size, 1)
+        return [
+            ExtractLaneSettings(model, limit, batch)
+            for model, limit, batch in zip(models, limits, batches, strict=True)
+        ]
+
+
+def _ints(value: str, count: int, default: int, minimum: int) -> list[int]:
+    """Parse a comma-separated list matching LLM_EXTRACT_MODELS; empty = default for each."""
+    items = _split(value)
+    if not items:
+        return [default] * count
+    if len(items) != count:
+        raise ValueError(f"expected {count} comma-separated numbers, one per extract model")
+    try:
+        numbers = [int(item) for item in items]
+    except ValueError:
+        raise ValueError("extract limits and batch sizes must be whole numbers") from None
+    if any(number < minimum for number in numbers):
+        raise ValueError(f"extract limits and batch sizes must be >= {minimum}")
+    return numbers
 
 
 @lru_cache

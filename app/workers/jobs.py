@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.collectors.channels import CHANNELS
 from app.collectors.telegram import SOURCE, PostSource, TelethonSource, collect, create_client
 from app.config import Settings
-from app.core.posts import NewPost, PostProcessor, store_posts
+from app.core.posts import ExtractLane, NewPost, PostProcessor, store_posts
 from app.core.service import make_metrics_sink
 from app.db.models import CollectorRun
 from app.db.repositories import vacancies as repo
@@ -81,13 +81,24 @@ async def startup(ctx: dict[str, Any]) -> None:
     settings: Settings = ctx["settings"]
     engine = create_engine(settings)
     sessions = create_session_factory(engine)
-    llm = build_llm_client(
-        settings, metrics=make_metrics_sink(sessions), model=settings.llm_extract_model or None
-    )
-    ctx.update(engine=engine, sessions=sessions, llm=llm)
-    ctx["processor"] = PostProcessor(
-        sessions, llm, settings.extract_daily_limit, settings.vacancy_ttl_days
-    )
+    metrics = make_metrics_sink(sessions)
+    lanes = [
+        ExtractLane(
+            build_llm_client(settings, metrics=metrics, model=lane.model),
+            lane.daily_limit,
+            lane.batch_size,
+        )
+        for lane in settings.extract_lanes()
+    ]
+    for lane in lanes:
+        logger.info(
+            "extract lane: model=%s daily_limit=%d batch=%d",
+            lane.llm.model,
+            lane.daily_limit,
+            lane.batch_size,
+        )
+    ctx.update(engine=engine, sessions=sessions)
+    ctx["processor"] = PostProcessor(sessions, lanes, settings.vacancy_ttl_days)
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -114,14 +125,15 @@ async def collect_telegram(ctx: dict[str, Any]) -> dict[str, int]:
 
 
 async def process_posts(ctx: dict[str, Any]) -> dict[str, int]:
-    settings: Settings = ctx["settings"]
-    stats = await ctx["processor"].process_pending(settings.extract_batch_size)
+    stats = await ctx["processor"].process_pending()
     return {
         "skipped": stats.skipped,
         "not_vacancy": stats.not_vacancy,
         "vacancy_posts": stats.vacancy_posts,
         "vacancies_new": stats.vacancies_new,
         "failed": stats.failed,
+        "unavailable": stats.unavailable,
+        "stopped_by_limit": int(stats.stopped_by_limit),
     }
 
 
