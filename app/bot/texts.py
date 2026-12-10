@@ -296,7 +296,8 @@ def stored_data(data: StoredData | None) -> str:
         f"{POLICY_SUMMARY}\n\n<b>Что хранится сейчас:</b>\n"
         f"• согласие: {consent} (версия политики {escape(data.policy_version or '—')})\n"
         f"• резюме (текст без контактов): {data.resumes}\n"
-        f"• профиль: {'есть' if data.has_profile else 'нет'}"
+        f"• профиль: {'есть' if data.has_profile else 'нет'}\n"
+        f"• показанные вакансии и ваши оценки 👍/👎: {data.vacancies_shown}"
     )
 
 

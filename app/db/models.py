@@ -245,6 +245,7 @@ class Vacancy(Base):
     search_tsv: Mapped[Any] = mapped_column(
         TSVECTOR,
         Computed("vacancy_search_vector(title, skills, description)", persisted=True),
+        nullable=True,
         deferred=True,
     )
 

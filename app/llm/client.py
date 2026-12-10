@@ -5,6 +5,7 @@ answer against a pydantic schema (one retry on an invalid answer) and reports to
 usage and cost to a metrics sink. Prompt and answer texts are never logged.
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -89,6 +90,10 @@ class LLMClient:
                 response = await self.provider.chat(
                     messages, model=self.model, schema_name=prompt.task, json_schema=json_schema
                 )
+            except asyncio.CancelledError:
+                # A call cut by a deadline may still have cost tokens: keep it in the metrics.
+                await self._record(prompt, user_id, 0, 0, started, ok=False)
+                raise
             except ProviderError as exc:
                 await self._record(prompt, user_id, 0, 0, started, ok=False)
                 logger.error("llm task=%s provider error: %s", prompt.task, exc)

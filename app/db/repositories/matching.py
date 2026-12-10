@@ -5,9 +5,10 @@ from collections.abc import Sequence
 from datetime import datetime
 from functools import reduce
 
-from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, true
+from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.db.models import UserVacancy, Vacancy, VacancyRanking
 from app.db.repositories.vacancies import showable_clause
@@ -59,7 +60,17 @@ async def candidates(
         return []
     query = _tsquery(terms)
     text_rank = func.ts_rank_cd(Vacancy.search_tsv, query)
-    seen = exists().where(UserVacancy.user_id == user_id, UserVacancy.vacancy_id == Vacancy.id)
+    # Shown or rated, including copies of the same vacancy from other channels.
+    shown = aliased(Vacancy)
+    seen = (
+        exists()
+        .where(
+            UserVacancy.user_id == user_id,
+            UserVacancy.vacancy_id == shown.id,
+            shown.dedup_key == Vacancy.dedup_key,
+        )
+        .correlate(Vacancy)
+    )
     rejected = exists().where(
         VacancyRanking.user_id == user_id,
         VacancyRanking.vacancy_id == Vacancy.id,
@@ -165,19 +176,21 @@ async def mark_shown(
 async def set_feedback(
     session: AsyncSession, *, user_id: int, vacancy_id: uuid.UUID, value: int, now: datetime
 ) -> bool:
-    """Store 👍 (1) or 👎 (-1); return False if the vacancy does not exist."""
-    if await session.get(Vacancy, vacancy_id) is None:
-        return False
-    statement = insert(UserVacancy).values(
-        user_id=user_id, vacancy_id=vacancy_id, feedback=value, feedback_at=now
+    """Store 👍 (1) or 👎 (-1) for a vacancy shown to the user; False if it was not shown."""
+    result = await session.execute(
+        update(UserVacancy)
+        .where(UserVacancy.user_id == user_id, UserVacancy.vacancy_id == vacancy_id)
+        .values(feedback=value, feedback_at=now)
+        .returning(UserVacancy.vacancy_id)
     )
-    await session.execute(
-        statement.on_conflict_do_update(
-            index_elements=["user_id", "vacancy_id"],
-            set_={"feedback": value, "feedback_at": now},
-        )
+    return result.scalar_one_or_none() is not None
+
+
+async def count_shown(session: AsyncSession, user_id: int) -> int:
+    result = await session.execute(
+        select(func.count()).select_from(UserVacancy).where(UserVacancy.user_id == user_id)
     )
-    return True
+    return int(result.scalar_one())
 
 
 async def feedback_titles(

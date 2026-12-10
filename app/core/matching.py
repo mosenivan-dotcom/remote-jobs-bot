@@ -8,6 +8,7 @@ from app.llm.schemas import Profile
 
 MAX_TERMS = 35
 MAX_MATCHED_SKILLS = 3
+MIN_TERM_CHARS = 2
 _TELEGRAM_URL = re.compile(r"^https://t\.me/([A-Za-z0-9_]+)/\d+")
 
 
@@ -21,7 +22,10 @@ def search_terms(profile: Profile) -> list[str]:
     terms: list[str] = []
     for value in [*profile.roles, *profile.skills]:
         folded = _fold(value)
-        if folded and folded not in seen:
+        # "C#" or "C++" would search for the letter "c" and match noise.
+        if len(re.sub(r"\W", "", folded)) < MIN_TERM_CHARS:
+            continue
+        if folded not in seen:
             seen.add(folded)
             terms.append(" ".join(value.split()))
     return terms[:MAX_TERMS]

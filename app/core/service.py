@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.limits import RateLimiter
 from app.db.models import User
 from app.db.repositories import events as events_repo
+from app.db.repositories import matching as matching_repo
 from app.db.repositories import profiles as profiles_repo
 from app.db.repositories import users as users_repo
 from app.llm.client import LLMCallRecord, LLMClient, MetricsSink
@@ -70,6 +71,7 @@ class StoredData:
     policy_version: str | None
     resumes: int
     has_profile: bool
+    vacancies_shown: int = 0
 
 
 def make_metrics_sink(session_factory: async_sessionmaker[AsyncSession]) -> MetricsSink:
@@ -279,6 +281,7 @@ class ProfileService:
                 policy_version=user.policy_version,
                 resumes=await profiles_repo.count_resumes(session, user.id),
                 has_profile=await profiles_repo.get_profile(session, user.id) is not None,
+                vacancies_shown=await matching_repo.count_shown(session, user.id),
             )
 
     async def delete_user(self, telegram_id: int) -> bool:

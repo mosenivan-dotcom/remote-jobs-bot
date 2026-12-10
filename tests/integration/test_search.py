@@ -8,19 +8,20 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.limits import RateLimiter
 from app.core.search import (
     Digest,
     NoProfileError,
+    SearchBusyError,
     SearchLimitError,
     SearchService,
     SearchSettings,
 )
 from app.core.service import ProfileService, make_metrics_sink
-from app.db.models import Event, User, UserVacancy, Vacancy, VacancyRanking
+from app.db.models import Event, LLMCall, User, UserVacancy, Vacancy, VacancyRanking
 from app.llm.client import LLMClient
 from app.llm.providers.base import ProviderError, ProviderResponse
 from app.llm.providers.fake import FakeProvider
@@ -364,3 +365,113 @@ async def test_delete_me_removes_rankings_and_feedback(
             count = await session.execute(select(func.count()).select_from(model))
             assert count.scalar_one() == 0, model.__tablename__
         assert await session.get(Vacancy, vacancy_id) is not None
+
+
+async def test_double_tap_runs_one_search(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    await add_vacancy(session_factory, "Python-разработчик")
+    provider = RankProvider(delay=0.3)
+    search = make_search(session_factory, provider, RateLimiter(MemoryCounters(), 10, 60))
+    results = await asyncio.gather(
+        search.search(TG_ID), search.search(TG_ID), return_exceptions=True
+    )
+    assert sum(isinstance(r, SearchBusyError) for r in results) == 1
+    assert len(provider.calls) == 1
+
+
+async def test_copies_of_a_shown_vacancy_are_not_shown_again(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    await add_vacancy(session_factory, "Python-разработчик", dedup_key="same")
+    search = make_search(session_factory, RankProvider())
+    assert len((await search.search(TG_ID)).cards) == 1
+    await add_vacancy(session_factory, "Python-разработчик", dedup_key="same", source_id="y/2/0")
+    assert (await search.search(TG_ID)).cards == []
+
+
+class SilentProvider(RankProvider):
+    """Answers with no items at all."""
+
+    async def chat(self, messages: list[dict[str, str]], **kwargs: Any) -> ProviderResponse:
+        self.calls.append(messages[1]["content"])
+        return ProviderResponse(
+            content='{"items": []}', prompt_tokens=1, completion_tokens=1, model="m"
+        )
+
+
+async def test_silent_model_costs_one_call_and_falls_back(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    for index in range(3):
+        await add_vacancy(session_factory, f"Python {index}")
+    provider = SilentProvider()
+    digest = await make_search(session_factory, provider).search(TG_ID)
+    assert len(provider.calls) == 1
+    assert len(digest.cards) == 3 and all(card.score is None for card in digest.cards)
+
+
+async def test_fallback_still_shows_only_showable(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    await add_vacancy(session_factory, "Python-разработчик")
+    await add_vacancy(session_factory, "Python гибрид", remote_status="hybrid")
+    await add_vacancy(session_factory, "Python офис", remote_status="office")
+    await add_vacancy(session_factory, "Python неуверенно", remote_confidence=0.79)
+    await add_vacancy(session_factory, "Python старая", is_active=False)
+    for provider in (FailingProvider(), RankProvider(delay=5)):
+        async with session_factory.begin() as session:
+            await session.execute(delete(UserVacancy))
+        search = make_search(session_factory, provider, rank_timeout_seconds=0.2)
+        assert titles(await search.search(TG_ID)) == ["Python-разработчик"]
+
+
+async def test_has_more_when_candidates_are_cut(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    for index in range(3):
+        published = NOW - timedelta(hours=index)
+        await add_vacancy(session_factory, f"Python {index}", published_at=published)
+    provider = RankProvider({"Python 0": 10, "Python 1": 10}, default=90)
+    search = make_search(session_factory, provider, candidates=2)
+    first = await search.search(TG_ID)
+    assert first.cards == [] and first.has_more
+    second = await search.search(TG_ID)
+    assert titles(second) == ["Python 2"]
+
+
+async def test_feedback_only_for_shown_and_reasons_lose_contacts(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    hidden = await add_vacancy(session_factory, "Главный бухгалтер", skills=["1С"])
+    await add_vacancy(session_factory, "Python-разработчик")
+
+    class ContactProvider(RankProvider):
+        async def chat(self, messages: list[dict[str, str]], **kwargs: Any) -> ProviderResponse:
+            answer = {"items": [{"id": 1, "score": 90, "reason": "Пишите hr@spam.example сразу"}]}
+            return ProviderResponse(
+                content=json.dumps(answer), prompt_tokens=1, completion_tokens=1, model="m"
+            )
+
+    search = make_search(session_factory, ContactProvider())
+    digest = await search.search(TG_ID)
+    assert digest.cards[0].reason is not None and "@" not in digest.cards[0].reason
+    assert not await search.feedback(TG_ID, hidden, 1)  # never shown to this user
+
+
+async def test_cancelled_calls_count_towards_the_daily_limit(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await onboard(session_factory)
+    await add_vacancy(session_factory, "Python-разработчик")
+    search = make_search(session_factory, RankProvider(delay=5), rank_timeout_seconds=0.2)
+    await search.search(TG_ID)
+    async with session_factory() as session:
+        calls = (await session.execute(select(LLMCall.task, LLMCall.ok))).all()
+    assert [(task, ok) for task, ok in calls] == [("rank", False)]

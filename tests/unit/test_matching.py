@@ -21,6 +21,7 @@ def test_search_terms_roles_first_without_duplicates() -> None:
     profile = Profile(roles=["Бухгалтер", "Главный бухгалтер"], skills=["1С", "бухгалтер", "НДС"])
     assert search_terms(profile) == ["Бухгалтер", "Главный бухгалтер", "1С", "НДС"]
     assert search_terms(Profile()) == []
+    assert search_terms(Profile(skills=["C#", "C++", "Go", "1С"])) == ["Go", "1С"]
 
 
 def test_matched_skills_by_skills_and_title() -> None:

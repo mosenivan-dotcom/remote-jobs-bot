@@ -8,6 +8,7 @@ from datetime import date
 from app.llm.client import LLMClient
 from app.llm.prompts import load_prompt
 from app.llm.schemas import PostExtraction, Profile, RankedVacancy, RankResult
+from app.resume.contacts import strip_contacts
 
 PARSE_RESUME_VERSION = "v2"
 EXTRACT_VACANCY_VERSION = "v2"
@@ -96,7 +97,9 @@ def _profile_text(profile: Profile) -> str:
         "Paperwork": profile.employment_form,
         "Time zone": profile.timezone,
     }
-    return "\n".join(f"{key}: {value}" for key, value in parts.items() if value)
+    text = "\n".join(f"{key}: {value}" for key, value in parts.items() if value)
+    # Fields can be typed by the user by hand: a phone or email there never reaches the LLM.
+    return strip_contacts(text, strip_names=False)
 
 
 def _salary_text(item: RankVacancy) -> str | None:

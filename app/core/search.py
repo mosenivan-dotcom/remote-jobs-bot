@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.limits import RateLimiter
 from app.core.matching import matched_skills, search_terms, source_label, unique_by_dedup_key
+from app.core.service import clean_user_input
 from app.core.vacancies import is_showable
 from app.db.models import Vacancy
 from app.db.repositories import events as events_repo
@@ -23,7 +24,7 @@ from app.db.repositories import matching as matching_repo
 from app.db.repositories import profiles as profiles_repo
 from app.db.repositories import users as users_repo
 from app.db.repositories.vacancies import count_llm_calls_since
-from app.llm.client import LLMClient, LLMError
+from app.llm.client import LLMClient
 from app.llm.schemas import Profile
 from app.llm.tasks import RANK_FEEDBACK_TITLES, RANK_VERSION, RankVacancy, rank
 
@@ -151,10 +152,11 @@ class SearchService:
         """
         if telegram_id in self._running:
             raise SearchBusyError
-        if self._limiter is not None and not await self._limiter.allow(f"search:{telegram_id}"):
-            raise SearchLimitError
+        # Marked before any await: updates are handled concurrently.
         self._running.add(telegram_id)
         try:
+            if self._limiter is not None and not await self._limiter.allow(f"search:{telegram_id}"):
+                raise SearchLimitError
             return await self._search(telegram_id)
         finally:
             self._running.discard(telegram_id)
@@ -230,7 +232,12 @@ class SearchService:
             fallback = unscored[: DIGEST_SIZE - len(chosen)]
         cards = [_card(v, profile, scores[v.id]) for v in chosen]
         cards += [_card(v, profile, None) for v in fallback]
-        has_more = len(good) > len(chosen) or len(unscored) > len(fallback)
+        has_more = (
+            len(good) > len(chosen)
+            or len(unscored) > len(fallback)
+            # The candidate list was cut: rejected ones drop out, the next search goes deeper.
+            or len(found) >= settings.candidates
+        )
 
         async with self._sessions.begin() as session:
             await matching_repo.save_rankings(
@@ -246,6 +253,8 @@ class SearchService:
                 profile_version=profile_version,
                 rank_version=self.rank_version,
             )
+            # Marked before the cards are sent: a Telegram failure loses them rather than
+            # showing them twice.
             await matching_repo.mark_shown(
                 session,
                 user_id=user_id,
@@ -294,6 +303,8 @@ class SearchService:
         settings = self._settings
         deadline = started + settings.rank_timeout_seconds
         fresh: dict[uuid.UUID, tuple[int, str]] = {}
+        # Each vacancy goes to the LLM at most once per search, answered or not.
+        attempted: set[uuid.UUID] = set()
 
         def enough() -> bool:
             passed = sum(
@@ -304,9 +315,10 @@ class SearchService:
             return passed >= DIGEST_SIZE
 
         while not enough():
-            pending = [v for v in candidates if v.id not in scores and v.id not in fresh]
+            pending = [v for v in candidates if v.id not in scores and v.id not in attempted]
             if not pending:
-                return fresh, True
+                # Vacancies the model skipped stay unscored: the fallback may show them.
+                return fresh, all(v.id in scores or v.id in fresh for v in candidates)
             batch_count = min(
                 -(-min(len(pending), settings.rank_per_search) // settings.rank_batch_size),
                 calls_left,
@@ -322,6 +334,7 @@ class SearchService:
                 for i in range(0, len(pool), settings.rank_batch_size)
             ]
             calls_left -= len(batches)
+            attempted.update(v.id for v in pool)
             round_scores, complete = await self._rank_round(
                 user_id, profile, batches, liked, disliked, remaining
             )
@@ -357,6 +370,8 @@ class SearchService:
         for task in pending:
             task.cancel()
         if pending:
+            # Let cancelled calls record themselves in llm_calls (the daily limit counts them).
+            await asyncio.gather(*pending, return_exceptions=True)
             logger.warning(
                 "rank timed out: %d of %d calls, user_id=%s", len(pending), len(tasks), user_id
             )
@@ -367,13 +382,17 @@ class SearchService:
                 continue
             try:
                 answers = task.result()
-            except LLMError as exc:
+            except Exception as exc:  # any failure means "no LLM", never a broken digest
                 logger.warning("rank failed (%s), user_id=%s", type(exc).__name__, user_id)
                 complete = False
                 continue
-            # A vacancy the model skipped stays unscored and goes into the next round.
             for index, answer in answers.items():
-                scores[batch[index].id] = (answer.score, answer.reason)
+                # The reason is model output shown to the user: no contacts or links in it.
+                reason = clean_user_input(answer.reason)
+                if reason:
+                    scores[batch[index].id] = (answer.score, reason)
+            if len(answers) < len(batch):
+                complete = False
         return scores, complete
 
     async def feedback(self, telegram_id: int, vacancy_id: uuid.UUID, value: int) -> bool:
