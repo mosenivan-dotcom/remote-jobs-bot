@@ -56,6 +56,28 @@ class Settings(BaseSettings):
     # Only vacancies classified as remote with at least this confidence are shown.
     remote_confidence_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
 
+    # Telegram channel collector (Telethon, a separate account; see docs/decisions.md).
+    telegram_api_id: int | None = None
+    telegram_api_hash: SecretStr | None = None
+    # Telethon session file without the ".session" suffix; the folder is git-ignored.
+    telegram_session_path: str = ".secrets/telegram_collector"
+    # First run of a channel reads posts this many days back.
+    telegram_backfill_days: int = Field(default=14, gt=0)
+    telegram_max_posts_per_channel: int = Field(default=500, gt=0)
+    telegram_channel_pause_seconds: float = Field(default=3.0, ge=0)
+    # FloodWait up to this many seconds is waited out; longer skips the channel this run.
+    telegram_flood_wait_max_seconds: int = Field(default=120, ge=0)
+    collect_interval_minutes: int = Field(default=30, gt=0, le=60)
+
+    # extract_vacancy: model (empty = LLM_MODEL), batch per worker tick, daily call cap.
+    llm_extract_model: str | None = None
+    extract_batch_size: int = Field(default=4, gt=0)
+    extract_daily_limit: int = Field(default=300, ge=0)
+    extract_max_chars: int = Field(default=4000, gt=200)
+
+    # Vacancies older than this are deactivated and never shown.
+    vacancy_ttl_days: int = Field(default=30, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

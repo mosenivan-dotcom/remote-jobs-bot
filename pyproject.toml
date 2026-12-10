@@ -54,7 +54,7 @@ plugins = ["pydantic.mypy"]
 packages = ["app", "tests", "evals"]
 
 [[tool.mypy.overrides]]
-module = ["arq.*", "pdfplumber.*", "docx.*", "asyncpg.*"]
+module = ["arq.*", "pdfplumber.*", "docx.*", "asyncpg.*", "telethon.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
