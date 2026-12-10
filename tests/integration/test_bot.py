@@ -349,3 +349,96 @@ async def test_group_callbacks_are_not_counted(
     await harness.send_text("/help", chat_type="group")
     await harness.send_text("/help")
     assert harness.replies() == [texts.HELP]
+
+
+async def finish_onboarding(harness: BotHarness) -> None:
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    await harness.press(harness.buttons()[texts.BTN_RIGHT])
+    for label in ("Не важно", texts.CHOICE_LABELS["any"], texts.TIMEZONE_LABELS["any"]):
+        await harness.press(harness.buttons()[label])
+    harness.replies()
+
+
+async def test_resume_text_after_profile_is_ready(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, provider = make_harness(session_factory, [PARSED, PARSED])
+    await finish_onboarding(harness)
+    await harness.send_text(RESUME)
+    assert harness.replies()[-1].startswith(texts.UNDERSTOOD)
+    assert len(provider.calls) == 2
+
+
+async def test_resume_text_instead_of_buttons(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, provider = make_harness(session_factory, [PARSED, PARSED])
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    harness.replies()
+    await harness.send_text("ок")  # short text on the confirmation screen
+    assert harness.replies() == [texts.USE_BUTTONS]
+    assert set(harness.buttons()) == {texts.BTN_RIGHT, texts.BTN_FIX}
+    await harness.send_text(RESUME)  # a whole resume is parsed again
+    assert harness.replies()[-1].startswith(texts.UNDERSTOOD)
+    assert len(provider.calls) == 2
+
+
+async def test_resume_text_instead_of_form_role(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, provider = make_harness(session_factory)
+    await onboard(harness)
+    await harness.press(harness.buttons()[texts.BTN_NO_RESUME])
+    await harness.send_text(RESUME)
+    assert harness.replies()[-1].startswith(texts.UNDERSTOOD)
+    assert len(provider.calls) == 1
+
+
+async def test_clarifying_questions_answered_by_text(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, _ = make_harness(session_factory)
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    await harness.press(harness.buttons()[texts.BTN_RIGHT])
+    harness.replies()
+
+    await harness.send_text("от 120 тыс")
+    assert harness.replies() == [texts.QUESTIONS[QuestionKey.EMPLOYMENT_FORM]]
+    await harness.send_text("фриланс?")
+    assert harness.replies() == [texts.USE_BUTTONS]
+    await harness.send_text("ИП")
+    assert harness.replies() == [texts.QUESTIONS[QuestionKey.TIMEZONE]]
+    await harness.send_text("где-нибудь")
+    assert harness.replies() == [texts.TYPED_ANSWER_FAILED]
+    await harness.send_text("МСК+2")
+    assert harness.replies() == [texts.PROFILE_READY]
+
+    row = await stored_profile(session_factory)
+    assert row is not None
+    assert (row.data["salary_min"], row.data["employment_form"], row.data["timezone"]) == (
+        120000,
+        "contractor",
+        "UTC+5",
+    )
+
+
+async def test_salary_any_by_text(session_factory: async_sessionmaker[AsyncSession]) -> None:
+    harness, _ = make_harness(session_factory)
+    await onboard(harness)
+    await harness.send_text(RESUME)
+    await harness.press(harness.buttons()[texts.BTN_RIGHT])
+    harness.replies()
+    await harness.send_text("Не важно")
+    assert harness.replies() == [texts.QUESTIONS[QuestionKey.EMPLOYMENT_FORM]]
+
+
+async def test_resume_text_without_consent_is_not_parsed(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    harness, provider = make_harness(session_factory)
+    await harness.send_text(RESUME)
+    assert harness.replies() == [texts.CONSENT_REQUIRED]
+    assert provider.calls == []

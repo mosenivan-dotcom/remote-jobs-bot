@@ -20,11 +20,13 @@ from app.llm.schemas import Level, Profile
 from app.llm.tasks import parse_resume
 from app.resume.contacts import PLACEHOLDER, strip_contacts
 from app.resume.extract import (
+    MIN_TEXT_CHARS,
     ResumeError,
     ResumeErrorCode,
     ResumeKind,
     check_text,
     extract_file_text,
+    normalize_text,
 )
 
 logger = logging.getLogger(__name__)
@@ -90,6 +92,11 @@ def make_metrics_sink(session_factory: async_sessionmaker[AsyncSession]) -> Metr
             )
 
     return store
+
+
+def looks_like_resume(text: str) -> bool:
+    """A typed message long enough to be a resume rather than an answer or a remark."""
+    return len(normalize_text(text)) >= MIN_TEXT_CHARS
 
 
 def clean_user_input(value: str) -> str:

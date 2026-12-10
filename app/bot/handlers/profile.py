@@ -3,6 +3,7 @@
 from typing import Any
 
 from aiogram import F, Router
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
@@ -16,11 +17,11 @@ from app.bot.states import (
     DATA_QUESTIONS,
     Onboarding,
 )
-from app.core.clarify import QuestionKey, apply_answer, pending_questions
+from app.core.clarify import QUESTIONS, QuestionKey, apply_answer, pending_questions
 from app.core.profile_edit import CHOICE_FIELDS, LIST_FIELDS, EditableField, EditError
 from app.core.profile_edit import apply_choice as edit_choice
 from app.core.profile_edit import apply_text as edit_text
-from app.core.service import ProfileService
+from app.core.service import ProfileService, looks_like_resume
 from app.llm.schemas import Profile
 
 AFTER_CONFIRM = "confirm"
@@ -82,6 +83,76 @@ async def start_clarify(
         }
     )
     await ask_next_question_or_finish(event, state, service, profile)
+
+
+# Clarifying questions that can also be answered by typing a value.
+TYPED_FIELDS: dict[QuestionKey, EditableField] = {
+    QuestionKey.SALARY_MIN: EditableField.SALARY_MIN,
+    QuestionKey.TIMEZONE: EditableField.TIMEZONE,
+}
+ANY_WORDS = {"не важно", "неважно", "любая", "любое", "любой", "все равно", "всё равно", "any"}
+
+
+def match_option(key: QuestionKey, text: str) -> str | None:
+    """Option value whose button label the user typed (e.g. "ИП" for "ИП / самозанятость")."""
+    typed = " ".join(text.casefold().split())
+    if typed in ANY_WORDS:
+        return "any"
+    if len(typed) < 2:
+        return None
+    for value in QUESTIONS[key].options:
+        label = texts.option_label(key, value).casefold()
+        if label == typed or label.startswith(typed):
+            return value
+    return None
+
+
+async def keyboard_for_state(state: FSMContext) -> InlineKeyboardMarkup | None:
+    """Buttons the user is expected to press in the current state, to show them again."""
+    current = await state.get_state()
+    data = await state.get_data()
+    questions: list[str] = data.get(DATA_QUESTIONS, [])
+    field = data.get(DATA_EDIT_FIELD)
+    if current == Onboarding.confirm.state:
+        return keyboards.confirm_profile()
+    if current == Onboarding.clarify.state and questions:
+        return keyboards.question(QuestionKey(questions[0]))
+    if current == Onboarding.edit_field.state:
+        return keyboards.edit_fields()
+    if current == Onboarding.edit_value.state and field in CHOICE_FIELDS:
+        return keyboards.field_choices(EditableField(field))
+    if current == Onboarding.form_experience.state:
+        return keyboards.form_experience()
+    if current == Onboarding.form_salary.state:
+        return keyboards.form_salary()
+    return None
+
+
+async def on_clarify_text(message: Message, state: FSMContext, service: ProfileService) -> None:
+    """A typed answer to a clarifying question; a whole resume goes to the fallback."""
+    text = message.text or ""
+    profile = await draft(state)
+    data = await state.get_data()
+    questions: list[str] = data.get(DATA_QUESTIONS, [])
+    if looks_like_resume(text) or profile is None or not questions:
+        raise SkipHandler
+    key = QuestionKey(questions[0])
+    option = match_option(key, text)
+    try:
+        if option is not None:
+            profile = apply_answer(profile, key, option)
+        elif key in TYPED_FIELDS:
+            profile = edit_text(profile, TYPED_FIELDS[key], text)
+        else:
+            await message.answer(texts.USE_BUTTONS, reply_markup=keyboards.question(key))
+            return
+    except (EditError, ValueError):
+        await message.answer(texts.TYPED_ANSWER_FAILED, reply_markup=keyboards.question(key))
+        return
+    await state.update_data(
+        {DATA_PROFILE: profile.model_dump(mode="json"), DATA_QUESTIONS: questions[1:]}
+    )
+    await ask_next_question_or_finish(message, state, service, profile)
 
 
 async def show_edit_menu(
@@ -221,6 +292,9 @@ def create_router() -> Router:
         on_fix, ProfileCb.filter(F.action == "fix"), StateFilter(Onboarding.confirm)
     )
     router.callback_query.register(on_answer, AnswerCb.filter(), StateFilter(Onboarding.clarify))
+    router.message.register(
+        on_clarify_text, StateFilter(Onboarding.clarify), F.text, ~F.text.startswith("/")
+    )
     router.callback_query.register(on_field, FieldCb.filter(), StateFilter(Onboarding.edit_field))
     router.message.register(
         on_edit_text, StateFilter(Onboarding.edit_value), F.text, ~F.text.startswith("/")

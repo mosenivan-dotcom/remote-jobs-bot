@@ -4,6 +4,7 @@ import io
 import logging
 
 from aiogram import Bot, F, Router
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -15,7 +16,12 @@ from app.bot.keyboards import ConsentCb, FormCb, ProfileCb, ResumeCb
 from app.bot.states import DATA_FORM, Onboarding
 from app.core.clarify import ANY, QUESTIONS, QuestionKey
 from app.core.profile_edit import split_list
-from app.core.service import ConsentRequiredError, ParseLimitError, ProfileService
+from app.core.service import (
+    ConsentRequiredError,
+    ParseLimitError,
+    ProfileService,
+    looks_like_resume,
+)
 from app.llm.client import LLMError
 from app.llm.schemas import Profile
 from app.resume.extract import ResumeError, ResumeErrorCode
@@ -69,7 +75,7 @@ async def on_new_resume(callback: CallbackQuery, state: FSMContext) -> None:
     await ask_resume(callback, state)
 
 
-async def _parse(
+async def parse_resume_message(
     message: Message,
     state: FSMContext,
     service: ProfileService,
@@ -129,13 +135,13 @@ async def on_document(
         return
     buffer = io.BytesIO()
     await bot.download(document, destination=buffer)
-    await _parse(message, state, service, bot, data=buffer.getvalue(), text=None)
+    await parse_resume_message(message, state, service, bot, data=buffer.getvalue(), text=None)
 
 
 async def on_resume_text(
     message: Message, state: FSMContext, service: ProfileService, bot: Bot
 ) -> None:
-    await _parse(message, state, service, bot, data=None, text=message.text)
+    await parse_resume_message(message, state, service, bot, data=None, text=message.text)
 
 
 async def on_text_while_parsing(message: Message) -> None:
@@ -155,6 +161,8 @@ async def on_no_resume(callback: CallbackQuery, state: FSMContext, service: Prof
 
 
 async def on_form_role(message: Message, state: FSMContext) -> None:
+    if looks_like_resume(message.text or ""):
+        raise SkipHandler  # a pasted resume instead of a job title: parse it as a resume
     role = " ".join((message.text or "").split())[:80]
     if not role or role.startswith("/"):
         await message.answer(texts.FORM_ROLE_EMPTY)
